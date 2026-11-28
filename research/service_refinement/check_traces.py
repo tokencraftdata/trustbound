@@ -168,7 +168,8 @@ class Harness:
             self.record("service_post_reply_is_not_observation")
 
     def observe(self, identity):
-        self.gate.observe(self.retrieve(identity))
+        ticket = self.gate.read_ticket(identity)
+        self.gate.observe(self.retrieve(identity), ticket)
         self.record("service_observation_commit", identity)
 
     def cancel(self, identity):

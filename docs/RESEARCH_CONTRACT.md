@@ -143,8 +143,14 @@ threaded checks; the bundled socket server itself remains serial.
 The original run exposed six false conflicts when an older pending read arrived
 after terminal evidence. `StripeGate.reconcile` now holds a journal write
 transaction across each trusted retrieval and its application. The revised
-84-case run has 66 resolved cases, 18 genuinely pending cases, and no conflicts.
+96-case run has 78 resolved cases, 18 genuinely pending cases, and no conflicts.
 A zero-wait lock probe and an unserialized-read mutation check the ordering repair.
+Rows applied outside the lock (`observe`, including cached responses) must carry
+the `ReadTicket` taken before their read. A row whose ticket predates a newer
+applied observation, and which is only an earlier point of the recorded history,
+is refused as stale without a conflict. A row read under the current ticket that
+looks older is still a regression conflict. Twelve ticketed cases and a
+ticket-ignoring mutation check this rule.
 True contradictions and identity mismatches still produce durable conflicts;
 existing conflicts are never cleared automatically.
 

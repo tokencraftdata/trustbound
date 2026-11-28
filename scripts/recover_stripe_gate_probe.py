@@ -40,8 +40,9 @@ def recover(key, private, initial_report, output, diagnostic=None):
         return api.request("POST", "/v1/payment_intents/" + row["id"] + "/" + verb,
                            body or {}, old["run_id"] + ":" + label)
     try:
+        ticket = gate.read_ticket(target["id"])
         fresh = get(target)
-        gate.observe(fresh)
+        gate.observe(fresh, ticket)
         check("fresh_known_target_still_authorized", fresh.get("status") == "requires_capture"
               and fresh.get("amount_capturable") == 200 and fresh.get("amount_received") == 0
               and gate.snapshot()["closed"])
@@ -61,10 +62,10 @@ def recover(key, private, initial_report, output, diagnostic=None):
         code, paid = post(target, "capture", "reviewed-default-final-capture")
         check("pre_fence_right_captured_after_fence", code == 200 and paid.get("status") == "succeeded"
               and paid.get("amount_received") == 200 and paid.get("amount_capturable") == 0)
-        gate.observe(get(target))
+        gate.reconcile(target["id"], lambda _: get(target))
         code, rejected = post(target, "capture", "reviewed-late-capture-negative")
         check("late_capture_rejected", code == 400 and rejected.get("error", {}).get("code") == "payment_intent_unexpected_state")
-        gate.observe(get(target))
+        gate.reconcile(target["id"], lambda _: get(target))
         fresh_orphan = get(orphan)
         check("unregistered_object_remained_inert", fresh_orphan.get("status") == "requires_payment_method"
               and fresh_orphan.get("amount_received") == 0 and fresh_orphan.get("amount_capturable") == 0)
@@ -72,7 +73,7 @@ def recover(key, private, initial_report, output, diagnostic=None):
         check("orphan_canceled", code == 200 and cleanup.get("status") == "canceled")
         final_orphan = get(orphan)
         check("orphan_cleanup_verified", final_orphan.get("status") == "canceled" and final_orphan.get("amount_received") == 0)
-        gate.observe(get(canceled))
+        gate.reconcile(canceled["id"], lambda _: get(canceled))
         report["final_gate"] = gate.snapshot()
         check("known_manifest_resolved", report["final_gate"]["known_manifest_resolved"]
               and report["final_gate"]["retained_minor"] == 200

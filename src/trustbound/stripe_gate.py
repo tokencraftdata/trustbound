@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import sqlite3
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, TypeVar, cast
 
@@ -24,6 +25,29 @@ class PaymentTransport(Protocol):
     def request(
         self, method: str, path: str, body: dict[str, str], idem: str
     ) -> tuple[int, dict[str, Any]]: ...
+
+
+@dataclass(frozen=True)
+class ReadTicket:
+    """Journal position taken before a provider read is issued.
+
+    `version` counts committed state changes for one payment. A read issued
+    under version v was served after every change counted in v, so if the
+    version is still v when the row is applied, no applied observation can be
+    newer than that row. Tickets are plain values for trusted workers, not
+    unforgeable capabilities.
+    """
+
+    epoch: str
+    payment_id: str
+    version: int
+
+
+class StaleObservation(RuntimeError):
+    """A read issued before a newer applied observation; retryable, no conflict."""
+
+    def __init__(self) -> None:
+        super().__init__("stale_observation")
 
 
 def _validate_registration(row: PaymentObservation) -> None:
@@ -76,6 +100,17 @@ def _observation_state(row: PaymentObservation, amount: int) -> PaymentState:
     return status, received, capturable
 
 
+def _earlier_state(incoming: PaymentState, recorded: PaymentState) -> bool:
+    """Whether `incoming` can be a strictly earlier point of `recorded`'s history.
+
+    Terminal outcomes are irreversible and receipts never decrease in this
+    contract, so only an uncertain state with no more money received can
+    precede the recorded one. Any other difference is order-independent
+    evidence and must still be checked as a contradiction.
+    """
+    return incoming != recorded and incoming[0] == "uncertain" and incoming[1] <= recorded[1]
+
+
 def _retained_amount(record: Mapping[str, Any], conflicted: set[str]) -> int:
     # A known conflict restores the configured reservation. It is not a monetary
     # bound for an out-of-contract provider.
@@ -100,6 +135,8 @@ class StripeGate:
               UNIQUE(payment_id, action));
             CREATE TABLE IF NOT EXISTS observation_conflict(payment_id TEXT NOT NULL,
               reason TEXT NOT NULL, PRIMARY KEY(payment_id, reason));
+            CREATE TABLE IF NOT EXISTS observation_version(payment_id TEXT PRIMARY KEY,
+              version INTEGER NOT NULL);
             """
         )
 
@@ -251,40 +288,71 @@ class StripeGate:
             "requires_authoritative_reconciliation": True,
         }
 
+    def _version(self, payment_id: str) -> int:
+        row = self.db.execute(
+            "SELECT version FROM observation_version WHERE payment_id=?", (payment_id,)
+        ).fetchone()
+        return 0 if row is None else row[0]
+
+    def _issue_ticket(self, payment_id: str) -> ReadTicket:
+        if self.db.execute("SELECT 1 FROM payment WHERE id=?", (payment_id,)).fetchone() is None:
+            raise ValueError("unknown_payment")
+        epoch = self.db.execute("SELECT id FROM epoch").fetchone()[0]
+        return ReadTicket(epoch, payment_id, self._version(payment_id))
+
+    def read_ticket(self, payment_id: str) -> ReadTicket:
+        """Take a ticket immediately before issuing a provider read for `payment_id`.
+
+        A cached response must keep the ticket taken before its original read.
+        """
+        return self._transaction(lambda: self._issue_ticket(payment_id))
+
     def reconcile(
         self, payment_id: str, retrieve: Callable[[str], PaymentObservation]
     ) -> None:
         """Serialize a trusted provider read and its application across workers.
 
-        The journal write transaction spans retrieval. The callback must use
-        bounded transport timeouts and must not re-enter this journal. A slow
-        read blocks other journal writers; this is not a provider snapshot or
-        a guarantee against stale/cached responses from the provider itself.
+        The journal write transaction spans retrieval, so the ticket taken inside
+        it is always current. The callback must use bounded transport timeouts
+        and must not re-enter this journal. A slow read blocks other journal
+        writers; this is not a provider snapshot.
         """
         def operation() -> Exception | None:
-            if self.db.execute("SELECT 1 FROM payment WHERE id=?", (payment_id,)).fetchone() is None:
-                raise ValueError("unknown_payment")
-            row = retrieve(payment_id)
-            if row.get("id") != payment_id:
-                self._conflict(payment_id, "observation_identity_mismatch")
-                return ValueError("observation_identity_mismatch")
-            return self._observe(row)
+            ticket = self._issue_ticket(payment_id)
+            return self._apply(retrieve(payment_id), ticket)
 
         error = self._transaction(operation)
         if error is not None:
             raise error
 
-    def observe(self, row: PaymentObservation) -> None:
-        """Apply trusted evidence conservatively; use reconcile for concurrent reads.
+    def observe(self, row: PaymentObservation, ticket: ReadTicket) -> None:
+        """Apply an already-fetched or cached row under the ticket of its read.
 
-        This low-level API cannot establish the order of an already-fetched row.
-        Conflicts commit before raising so their evidence survives rollback paths.
+        Rows read under the current version are checked strictly. If another
+        observation changed the payment after the ticket was taken, a row that
+        is only an earlier point of the recorded history is rejected as stale
+        without a conflict; other differences are still checked as
+        contradictions. Conflicts commit before raising so their evidence
+        survives rollback paths.
         """
-        error = self._transaction(lambda: self._observe(row))
+        error = self._transaction(lambda: self._apply(row, ticket))
         if error is not None:
             raise error
 
-    def _observe(self, row: PaymentObservation) -> Exception | None:
+    def _apply(self, row: PaymentObservation, ticket: ReadTicket) -> Exception | None:
+        """Bind a row to its ticket, then validate it within the caller's transaction."""
+        if self.db.execute("SELECT 1 FROM payment WHERE id=?", (ticket.payment_id,)).fetchone() is None:
+            raise ValueError("unknown_payment")
+        current = self._version(ticket.payment_id)
+        epoch = self.db.execute("SELECT id FROM epoch").fetchone()[0]
+        if ticket.epoch != epoch or not 0 <= ticket.version <= current:
+            raise ValueError("invalid_read_ticket")
+        if row.get("id") != ticket.payment_id:
+            self._conflict(ticket.payment_id, "observation_identity_mismatch")
+            return ValueError("observation_identity_mismatch")
+        return self._observe(row, stale=ticket.version < current)
+
+    def _observe(self, row: PaymentObservation, *, stale: bool) -> Exception | None:
         """Validate/apply within the caller's transaction; return durable conflicts."""
         prior = self.db.execute(
             "SELECT amount,status,received,capturable FROM payment WHERE id=?",
@@ -298,6 +366,10 @@ class StripeGate:
             self._conflict(row["id"], "observation_scope_mismatch")
             return ValueError("observation_scope_mismatch")
         state = _observation_state(row, amount)
+        # Only a read that may predate the last applied change can be stale. A
+        # current read that looks older is evidence of provider regression.
+        if stale and _earlier_state(state, previous_state):
+            return StaleObservation()
         if previous_status != "uncertain" and state != previous_state:
             self._conflict(row["id"], "terminal_observation_changed")
             return RuntimeError("terminal_observation_changed")
@@ -310,10 +382,16 @@ class StripeGate:
         if row["amount_received"] > 0 and not self._capture_claimed(row["id"]):
             self._conflict(row["id"], "paid_without_claimed_capture")
             return RuntimeError("paid_without_claimed_capture")
-        self.db.execute(
-            "UPDATE payment SET status=?,received=?,capturable=? WHERE id=?",
-            (*state, row["id"]),
-        )
+        if state != previous_state:
+            self.db.execute(
+                "UPDATE payment SET status=?,received=?,capturable=? WHERE id=?",
+                (*state, row["id"]),
+            )
+            self.db.execute(
+                "INSERT INTO observation_version VALUES (?, 1) ON CONFLICT(payment_id)"
+                " DO UPDATE SET version=version+1",
+                (row["id"],),
+            )
         return None
 
     def snapshot(self) -> dict[str, Any]:

@@ -58,13 +58,16 @@ def test_terminal_outcomes_and_no_local_reopen(tmp_path):
     gate = StripeGate(tmp_path / "gate.db", "epoch")
     gate.register(intent())
     gate.fence()
-    gate.observe(intent(status="processing"))
+    observed = intent(status="processing")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     assert not gate.snapshot()["known_manifest_resolved"]
-    gate.observe(intent(status="canceled"))
+    observed = intent(status="canceled")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     assert gate.snapshot()["known_manifest_resolved"]
     assert not gate.snapshot()["deployment_completeness_proved"]
     with pytest.raises(RuntimeError, match="terminal_observation_changed"):
-        gate.observe(intent())
+        observed = intent()
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     assert gate.snapshot()["retained_minor"] == 200
     assert gate.snapshot()["has_contract_conflicts"]
     assert not gate.snapshot()["known_manifest_resolved"]
@@ -77,9 +80,11 @@ def test_scope_mismatch_never_resolves(tmp_path):
     gate.claim(gate.grant("pi_Test1", "capture"))
     gate.fence()
     with pytest.raises(ValueError, match="scope_mismatch"):
-        gate.observe(intent(status="succeeded", amount=201, amount_received=201))
+        observed = intent(status="succeeded", amount=201, amount_received=201)
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     assert gate.snapshot()["retained_minor"] == 200
-    gate.observe(intent(status="succeeded", amount_received=200))
+    observed = intent(status="succeeded", amount_received=200)
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     assert not gate.snapshot()["known_manifest_resolved"]
     assert gate.snapshot()["has_contract_conflicts"]
     assert gate.snapshot()["retained_minor"] == 200
@@ -115,7 +120,8 @@ def test_terminal_observation_discharges_unclaimed_commands(tmp_path):
     confirm = gate.grant("pi_Test1", "confirm")
     capture = gate.grant("pi_Test1", "capture")
     gate.fence()
-    gate.observe(intent(status="canceled"))
+    observed = intent(status="canceled")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     assert gate.snapshot()["known_manifest_resolved"]
     for command in (confirm, capture):
         with pytest.raises(RuntimeError, match="payment_terminal"):

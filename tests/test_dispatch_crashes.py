@@ -37,7 +37,8 @@ def test_sigkill_boundary(tmp_path, point):
         gate.grant("pi_Crash1", "capture")
         gate.fence()
     if point.startswith("conflict_"):
-        gate.observe(row("canceled"))
+        observed = row("canceled")
+        gate.observe(observed, gate.read_ticket(observed["id"]))
         gate.fence()
     gate.close()
     child = subprocess.run([sys.executable, str(Path(__file__).with_name("dispatch_crash_worker.py")),

@@ -21,7 +21,8 @@ def test_paid_report_requires_own_claimed_capture(tmp_path, command_state):
         gate.claim(gate.grant("pi_Other", "capture"))
     gate.fence()
     with pytest.raises(RuntimeError, match="paid_without_claimed_capture"):
-        gate.observe(intent("succeeded"))
+        observed = intent("succeeded")
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     gate.close()
     reopened = StripeGate(path, "epoch")
     state = reopened.snapshot()
@@ -36,8 +37,10 @@ def test_valid_capture_report_and_duplicate_observation(tmp_path):
     gate.register(intent())
     gate.claim(gate.grant("pi_Boundary1", "capture"))
     gate.fence()
-    gate.observe(intent("succeeded"))
-    gate.observe(intent("succeeded"))
+    observed = intent("succeeded")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
+    observed = intent("succeeded")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     state = gate.snapshot()
     assert state["known_manifest_resolved"] and not state["has_contract_conflicts"]
     assert state["retained_minor"] == 200
@@ -49,14 +52,17 @@ def test_terminal_conflict_survives_restart_and_matching_report(tmp_path, confli
     path = tmp_path / "gate.db"
     gate = StripeGate(path, "epoch")
     gate.register(intent())
-    gate.observe(intent("canceled"))
+    observed = intent("canceled")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     gate.fence()
     assert gate.snapshot()["known_manifest_resolved"]
     with pytest.raises((ValueError, RuntimeError)):
-        gate.observe(conflicting)
+        observed = conflicting
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     gate.close()
     gate = StripeGate(path, "epoch")
-    gate.observe(intent("canceled"))
+    observed = intent("canceled")
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     state = gate.snapshot()
     assert state["has_contract_conflicts"] and not state["known_manifest_resolved"]
     assert state["retained_minor"] == 200
@@ -68,7 +74,8 @@ def test_conflicted_payment_cannot_gain_or_claim_commands(tmp_path):
     gate.register(intent())
     command = gate.grant("pi_Boundary1", "capture")
     with pytest.raises(RuntimeError, match="paid_without_claimed_capture"):
-        gate.observe(intent("succeeded"))
+        observed = intent("succeeded")
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     with pytest.raises(RuntimeError, match="payment_contract_conflict"):
         gate.grant("pi_Boundary1", "confirm")
     with pytest.raises(RuntimeError, match="payment_contract_conflict"):
@@ -123,13 +130,15 @@ def test_positive_receipt_cannot_be_erased_by_a_later_observation(
     gate.register(intent())
     gate.claim(gate.grant("pi_Boundary1", "capture"))
     gate.fence()
-    gate.observe({**intent(first_status), "amount_received": 100, "amount_capturable": 0})
+    observed = {**intent(first_status), "amount_received": 100, "amount_capturable": 0}
+    gate.observe(observed, gate.read_ticket(observed["id"]))
     assert gate.snapshot()["records"][0]["received"] == 100
     if restart_before_conflict:
         gate.close()
         gate = StripeGate(path, "epoch")
     with pytest.raises(RuntimeError, match="received_amount_regressed"):
-        gate.observe({**intent(later_status), "amount_received": received, "amount_capturable": 0})
+        observed = {**intent(later_status), "amount_received": received, "amount_capturable": 0}
+        gate.observe(observed, gate.read_ticket(observed["id"]))
     gate.close()
     reopened = StripeGate(path, "epoch")
     try:
@@ -140,7 +149,8 @@ def test_positive_receipt_cannot_be_erased_by_a_later_observation(
         assert snapshot["retained_minor"] == 200
         assert {"payment_id": "pi_Boundary1", "reason": "received_amount_regressed"} in snapshot["contract_conflicts"]
         # A subsequent complete receipt does not clear committed contradictory evidence.
-        reopened.observe(intent("succeeded"))
+        observed = intent("succeeded")
+        reopened.observe(observed, reopened.read_ticket(observed["id"]))
         assert reopened.snapshot()["has_contract_conflicts"]
         assert not reopened.snapshot()["known_manifest_resolved"]
     finally:
@@ -154,10 +164,13 @@ def test_matching_or_increasing_received_amount_remains_observable(tmp_path):
         gate.claim(gate.grant("pi_Boundary1", "capture"))
         gate.fence()
         partial = {**intent("processing"), "amount_received": 100, "amount_capturable": 0}
-        gate.observe(partial)
-        gate.observe(partial)
+        observed = partial
+        gate.observe(observed, gate.read_ticket(observed["id"]))
+        observed = partial
+        gate.observe(observed, gate.read_ticket(observed["id"]))
         assert not gate.snapshot()["known_manifest_resolved"]
-        gate.observe(intent("succeeded"))
+        observed = intent("succeeded")
+        gate.observe(observed, gate.read_ticket(observed["id"]))
         assert gate.snapshot()["records"][0]["received"] == 200
         assert not gate.snapshot()["has_contract_conflicts"]
     finally:

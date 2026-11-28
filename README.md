@@ -129,12 +129,15 @@ a consistency control, not an independent product comparison or validation of
 theorem soundness; the comparison implements no witnessing protocol.
 
 The [concurrent-worker experiment](research/concurrent_clients/README.md) adds
-84 cases with multiple clients and payment identities. It resolves 66 and
+96 cases with multiple clients and payment identities. It resolves 78 and
 leaves 18 genuinely pending, with no false observation conflicts. Each provider
 retrieval and its journal update run in one write transaction, so an older read
 cannot overtake a newer one; the cost is that the journal write lock is held
-during each retrieval. The experiment's README also documents the read-overtaking
-conflict this serialization fixes. The bounded checks do not establish
+during each retrieval. Reads applied outside that lock, directly or from a
+cache, carry a read ticket taken before the read was issued; a row that only
+predates a newer applied observation is refused as stale instead of raising a
+false conflict. The experiment's README also documents the read-overtaking
+conflict these mechanisms fix. The bounded checks do not establish
 conflict-free reconciliation or progress for all executions.
 
 A successful run is a **reproduction report**, not a closure certificate for a

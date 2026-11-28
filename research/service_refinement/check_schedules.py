@@ -134,7 +134,8 @@ def run_case(directory, order, fault, restart, gate_type=StripeGate):
                 elif action == "cancel":
                     provider.cancel()
                 elif action == "observe":
-                    gate.observe(provider.observation())
+                    observed = provider.observation()
+                    gate.observe(observed, gate.read_ticket(observed["id"]))
                 elif action == "register_after_fence":
                     row = provider.observation()
                     row.update(id="pi_Late1", status="requires_payment_method", amount_received=0, amount_capturable=0)

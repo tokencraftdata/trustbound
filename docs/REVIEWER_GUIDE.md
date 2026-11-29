@@ -1,7 +1,7 @@
 # Reproduce the reviewer artifact
 
 This workflow checks the formal core, selected service tests, six implementation
-histories, their exported evidence, 864 generated operation schedules, 40 scripted agent-behavior cases, and 84 concurrent-worker cases. Start with the
+histories, their exported evidence, 864 generated operation schedules, 40 scripted agent-behavior cases, and 96 concurrent-worker cases. Start with the
 [research contract](RESEARCH_CONTRACT.md) for the contribution, agent role,
 terminology, assumptions, and event mapping.
 
@@ -67,10 +67,11 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`:
 - `agent-behaviors.json`: five scripted request-only policies across four provider
   modes and two restart choices; 40 cases, 12 resolved after the client stops,
   30 after separately labeled operator reconciliation, and 10 still pending.
-- `concurrent-clients.json`: 84 threaded-worker cases: 66 resolved, 18 pending,
+- `concurrent-clients.json`: 96 threaded-worker cases: 78 resolved, 18 pending,
   and no observation conflicts. The six overlapping-read cases verify serialized
-  retrieval/application; `conflict_free_concurrent_reconciliation` is **true**
-  for this bounded run. The earlier false-conflict run is retained historically.
+  retrieval/application; the twelve ticketed cases verify that an unserialized
+  or cached older row is refused as stale (`stale_observations_rejected` is 12);
+  `conflict_free_concurrent_reconciliation` is **true** for this bounded run. The earlier false-conflict run is retained historically.
 - `summary.json` and job logs: tool versions, selected source hashes, dependency
   versions, test counts, command results, and explicit evidence limits.
 
@@ -141,12 +142,15 @@ The [concurrency experiment](../research/concurrent_clients/README.md) uses
 separate trusted workers and SQLite connections. The bundled socket listener
 remains serial. It compares 2/4/8 contending clients over 2/4 payments, forces
 cancellation/capture and admission/fence orderings, and delays an older provider
-read while a competing reconciler attempts to run. Three repetitions of 28
-configurations give 84 cases. The service now serializes retrieval and application
-under the journal write lock; the six overlapping-read cases resolve. Genuine
-contradictions remain conflicts. Reads block journal writers, so adapters must
-bound their transport waits and avoid re-entry. Provider-side stale responses
-and existing conflicts are not repaired.
+read while a competing reconciler attempts to run. Three repetitions of 32
+configurations give 96 cases. The service serializes retrieval and application
+under the journal write lock; the six overlapping-read cases resolve. Reads
+applied without the lock, directly or from a cache, carry a read ticket; the
+twelve ticketed cases refuse the older row as stale and then close. Genuine
+contradictions remain conflicts. Serialized reads block journal writers, so
+adapters must bound their transport waits and avoid re-entry. Adapters must take
+a ticket before issuing a read and keep it with any cached copy; stale replicas
+inside the provider and existing conflicts are not repaired.
 
 ```sh
 .venv/bin/python research/concurrent_clients/evaluate.py \

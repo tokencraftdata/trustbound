@@ -25,7 +25,7 @@ SERVICE_TESTS = (
     "tests/test_trace_evidence.py", "tests/test_reviewer_artifact.py",
     "tests/test_generated_schedules.py",
     "tests/test_agent_behaviors.py", "tests/test_concurrent_clients.py",
-    "tests/test_reconciliation_ordering.py",
+    "tests/test_reconciliation_ordering.py", "tests/test_observation_freshness.py",
 )
 
 
@@ -102,7 +102,7 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
     schedules = json.loads((output / "generated-schedules.json").read_text())
     agents = json.loads((output / "agent-behaviors.json").read_text())
     concurrent = json.loads((output / "concurrent-clients.json").read_text())
-    if concurrent["checks_passed"] is not True or concurrent["generated_cases"] != 84:
+    if concurrent["checks_passed"] is not True or concurrent["generated_cases"] != 96:
         raise RuntimeError("incomplete concurrent-worker run")
     if schedules["checks_passed"] is not True or schedules["generated_cases"] != 864:
         raise RuntimeError("incomplete generated schedule run")
@@ -127,6 +127,7 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
             "pending_after_operator", "max_capture_invocations_per_case", "max_paid_effects_per_case")},
         "concurrent_client_results": {key: concurrent[key] for key in (
             "generated_cases", "resolved_cases", "pending_cases", "stale_read_conflict_cases",
+            "stale_observations_rejected",
             "conflict_free_concurrent_reconciliation", "max_capture_invocations_per_identity",
             "max_paid_effects_per_identity")},
         "core_results": {key: core[key] for key in (

@@ -32,7 +32,8 @@ the models to an executable service: six service histories are checked against
 the model in Lean, and bounded schedules, scripted clients and concurrent
 workers exercise its reconciliation. The concurrent experiments uncovered a
 conflict caused by reordered provider reads, which serializing retrieval with
-journal updates removes in all tested cases. The result separates two
+journal updates, and read tickets for unserialized or cached reads, remove in
+all tested cases. The result separates two
 obligations that are easily conflated in practice---preventing future payments
 and accounting for past ones---and states precisely which service guarantees
 establish each.
@@ -88,7 +89,7 @@ irreversible terminality (Sect.~\ref{sec:mapping}).
 histories are projected into the model and checked in Lean
 (Sects.~\ref{sec:impl}--\ref{sec:eval}).
 \item An evaluation with premise-removal mutations, an evidence-rule
-diagnostic, 864 bounded schedules, scripted request-only clients, and 84
+diagnostic, 864 bounded schedules, scripted request-only clients, and 96
 concurrent-worker cases, which uncovered and repaired a reconciliation conflict
 caused by reordered provider reads (Sect.~\ref{sec:eval}).
 \end{enumerate}
@@ -349,8 +350,10 @@ only if a capture command was claimed for that payment. Conflicting terminal
 reports, scope mismatches and missing provenance are recorded as durable
 conflicts that block closure; a positive receipt is never overwritten by a
 later lower report.
-\item \emph{Serialized reconciliation.} Each provider retrieval and its journal
-update run in one write transaction (Sect.~\ref{sec:concurrent}).
+\item \emph{Ordered observations.} Each provider retrieval and its journal
+update run in one write transaction. A row applied outside it, fetched earlier
+or cached, carries a read ticket taken before the read
+(Sect.~\ref{sec:concurrent}).
 \item \emph{Trace projection.} Recorded service events are translated into
 provider-model transitions and checked in Lean (Sect.~\ref{sec:traces}).
 \end{itemize}
@@ -399,8 +402,8 @@ Evidence-rule diagnostic (RQ2) & 2,048 records over 64 inputs per rule; 9 tests 
 Service histories (RQ3) & 6 histories, 64 transitions accepted by Lean; 5 closed, 1 undrained; 2 invalid inputs rejected. \\
 Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
-Concurrent workers (RQ4) & 84 cases: 66 resolved, 18 pending, 0 conflicts. \\
-Regression tests & 170 run by the reproduction command; 403 in total. \\
+Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts. \\
+Regression tests & 189 run by the reproduction command; 422 in total. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -519,7 +522,7 @@ excluding future effects and knowing past ones.
 
 \paragraph{Concurrent workers.}
 We ran separate service workers sharing one journal, each with its own SQLite
-connection, in 84 cases (Table~\ref{tab:concurrent}): 2--8 clients contending
+connection, in 96 cases (Table~\ref{tab:concurrent}): 2--8 clients contending
 over 2--4 payments with normal, lost or pending replies; captures racing
 cancellations while the epoch is fenced; and admissions racing the fence in both
 transaction orders. Checks at synchronized checkpoints cover journal membership,
@@ -527,7 +530,7 @@ claims, per-identity effects, remaining rights and closure.
 
 \begin{table}[t]
 \centering\small
-\caption{Concurrent-worker outcomes (three repetitions of 28 configurations).
+\caption{Concurrent-worker outcomes (three repetitions of 32 configurations).
 Pending cases correctly retain outstanding authority.}
 \label{tab:concurrent}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X r r r r@{}}
@@ -538,8 +541,9 @@ Contending dispatch and retries & 54 & 36 & 18 & 0 \\
 Capture versus cancellation & 12 & 12 & 0 & 0 \\
 Admission versus fencing & 12 & 12 & 0 & 0 \\
 Overlapping provider reads & 6 & 6 & 0 & 0 \\
+Ticketed unserialized or cached reads & 12 & 12 & 0 & 0 \\
 \midrule
-Total & 84 & 66 & 18 & 0 \\
+Total & 96 & 78 & 18 & 0 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -552,12 +556,27 @@ reports were truthful when read, but the gate recorded a conflict and could
 never close. The fix holds a write transaction across each provider retrieval
 and its journal update, so an older read cannot overtake a newer one. Six
 targeted cases pause a pending read, confirm that the lock is held, and let a
-competing worker attempt reconciliation; all six close. With the fix, all 84
-cases pass with no conflicts, each identity has at most one capture invocation
-and one paid effect, and genuinely contradictory reports still raise conflicts.
-Tests reject four broken variants: repeated claims, premature closure, a
-missing journal entry, and unserialized retrieval. The cost is that slow
+competing worker attempt reconciliation; all six close. The cost is that slow
 provider reads block journal writers, so adapters must bound timeouts.
+
+\paragraph{Ordering reads without the lock.}
+Rows fetched earlier or served from a cache cannot be serialized this way. The
+gate therefore keeps a durable per-payment version, incremented whenever an
+applied observation changes the record, and every row carries the \emph{read
+ticket} (the version) taken before its read was issued. A read issued under
+version $v$ was served after every change counted in~$v$. If the version is
+still $v$ on application, the row is checked strictly, and a row that looks
+older is evidence of provider regression. If the version has advanced, a row
+that is only an earlier point of the recorded history (uncertain, with no more
+money received) is refused as stale without a conflict; any other difference
+is still checked. Twelve cases pause a ticketed read without the lock, directly
+or through a cache, while a competing worker records the terminal outcome; all
+twelve refuse the older row and close after a retry. With both mechanisms, all
+96 cases pass with no conflicts, each identity has at most one capture
+invocation and one paid effect, and genuinely contradictory reports still raise
+conflicts. Tests reject five broken variants: repeated claims, premature
+closure, a missing journal entry, unserialized retrieval, and a gate that
+ignores tickets.
 
 \section{Related Work}
 \label{sec:related}
@@ -608,7 +627,11 @@ terminate, in which case closure is correctly withheld.
 \paragraph{Implementation.} The Python service is not proved to refine the Lean
 models for all executions. The trace checks cover six histories, and the
 projection and event capture are trusted. Schedules and concurrent cases are
-bounded and do not enumerate all interleavings. All experiments use a provider
+bounded and do not enumerate all interleavings. Observation ordering still
+trusts adapters to take a read ticket before issuing each read and to keep it
+with any cached copy, and assumes each provider read reflects every outcome
+completed before it was served; stale replicas inside the provider fall under
+A4. All experiments use a provider
 simulator. A preliminary run against Stripe's test mode
 (Appendix~\ref{sec:historical}) predates the service evaluated here and is
 reported only as an observation.

@@ -2,7 +2,7 @@
 import pytest
 
 from research.concurrent_clients.evaluate import (
-    admission_race, cancellation_race, contention, stale_reconciliation,
+    admission_race, cancellation_race, contention, stale_reconciliation, ticketed_observation,
 )
 from trustbound.stripe_gate import StripeGate
 
@@ -74,9 +74,30 @@ def test_checker_rejects_duplicate_send_early_closure_and_missing_identity(tmp_p
 
 class UnserializedRead(StripeGate):
     def reconcile(self, payment_id, retrieve):
-        self.observe(retrieve(payment_id))
+        # Argument order takes the ticket after the read: the mutation under test.
+        self.observe(retrieve(payment_id), self.read_ticket(payment_id))
 
 
 def test_checker_rejects_unserialized_provider_read(tmp_path):
     with pytest.raises(ValueError, match="provider read was not serialized|overtook"):
         stale_reconciliation(tmp_path, "canceled", gate_type=UnserializedRead)
+
+
+@pytest.mark.parametrize("terminal", ["succeeded", "canceled"])
+@pytest.mark.parametrize("mode", ["direct", "cached"])
+def test_ticket_refuses_stale_unserialized_or_cached_read(tmp_path, terminal, mode):
+    result = ticketed_observation(tmp_path, terminal, mode)
+    assert result["resolved"] and result["observation_conflicts"] == 0
+    assert result["stale_rejections"] == 1
+
+
+class IgnoreTicket(StripeGate):
+    """Mutation: treat every row as current, as the untracked observe() did."""
+
+    def observe(self, row, ticket):
+        super().observe(row, self.read_ticket(ticket.payment_id))
+
+
+def test_checker_rejects_gate_that_ignores_read_tickets(tmp_path):
+    with pytest.raises(RuntimeError, match="terminal_observation_changed"):
+        ticketed_observation(tmp_path, "canceled", "direct", gate_type=IgnoreTicket)

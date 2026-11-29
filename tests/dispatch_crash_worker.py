@@ -63,8 +63,9 @@ def main():
         gate.active_point = point
         gate.fence()
     elif point.startswith("conflict_"):
+        ticket = gate.read_ticket("pi_Crash1")
         gate.active_point = point
-        gate.observe(row("succeeded"))
+        gate.observe(row("succeeded"), ticket)
     else:
         if point.startswith("claim_"):
             gate.active_point = point
@@ -73,8 +74,9 @@ def main():
         if point == "after_reply":
             kill()
         if point.startswith("observation_"):
+            ticket = gate.read_ticket("pi_Crash1")
             gate.active_point = point
-            gate.observe(row("succeeded"))
+            gate.observe(row("succeeded"), ticket)
     raise RuntimeError("expected_checkpoint_not_reached")
 
 

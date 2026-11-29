@@ -93,7 +93,7 @@ def run(key, private, output):
 
         code, canceled = action(cancel_target, "cancel", "cancel-before-delivery")
         check("provider_cancel_succeeded", code == 200 and canceled.get("status") == "canceled")
-        gate.observe(retrieve(cancel_target))
+        gate.reconcile(cancel_target["id"], lambda _: retrieve(cancel_target))
         check("prior_confirm_claimable_after_fence", gate.claim(late_confirm) == (cancel_target["id"], "confirm"))
         code, rejected = action(cancel_target, "confirm", "late-confirm", {"payment_method": "pm_card_visa"})
         check("late_confirm_rejected_after_cancel", code == 400 and
@@ -104,11 +104,11 @@ def run(key, private, output):
         code, paid = action(paid_target, "capture", "post-fence-capture")
         check("earlier_right_executes_after_fence", code == 200 and paid.get("status") == "succeeded"
               and paid.get("amount_received") == 200 and paid.get("amount_capturable") == 0)
-        gate.observe(retrieve(paid_target))
+        gate.reconcile(paid_target["id"], lambda _: retrieve(paid_target))
         code, rejected = action(paid_target, "capture", "late-capture-negative-probe")
         check("capture_after_success_rejected", code == 400 and
               rejected.get("error", {}).get("code") == "payment_intent_unexpected_state")
-        gate.observe(retrieve(paid_target))
+        gate.reconcile(paid_target["id"], lambda _: retrieve(paid_target))
         untouched = retrieve(orphan)
         check("omitted_inert_object_still_has_no_effect", untouched.get("status") == "requires_payment_method"
               and untouched.get("amount_received") == 0 and untouched.get("amount_capturable") == 0)

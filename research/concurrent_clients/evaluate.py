@@ -1,4 +1,4 @@
-"""Bounded concurrent-worker experiments, including serialized provider reconciliation.
+"""Bounded concurrent-worker experiments: serialized reconciliation and read tickets.
 
 Workers have separate SQLite connections and call the real command interface.
 The bundled socket listener remains serial. This harness does not prove general
@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from research.support import require, write_report
 from trustbound.credential_service import CommandService
-from trustbound.stripe_gate import StripeGate
+from trustbound.stripe_gate import StaleObservation, StripeGate
 
 EPOCH = "concurrent-epoch"
 TIMEOUT = 15
@@ -462,6 +462,83 @@ def stale_reconciliation(directory, terminal, gate_type=StripeGate):
             **result, "history": experiment.trace.events}
 
 
+def ticketed_observation(directory, terminal, mode, gate_type=StripeGate):
+    """An unserialized read applied after a newer terminal one is rejected as stale.
+
+    The worker takes a ticket, reads a pending row and pauses without holding
+    the journal lock. In `cached` mode the row and its ticket are served again
+    from a response cache. A competing reconciliation records the terminal
+    outcome meanwhile. The stale row must be refused without a conflict, and a
+    retry under a new ticket must close the epoch.
+    """
+    experiment = Experiment(directory, gate_type=gate_type)
+    target = min(experiment.amounts)
+    paused, resume = threading.Event(), threading.Event()
+    cache = {}
+    with closing(gate_type(experiment.path, EPOCH)) as gate:
+        gate.fence()
+
+    def worker():
+        with closing(gate_type(experiment.path, EPOCH)) as gate:
+            ticket = gate.read_ticket(target)
+            row = experiment.provider.retrieve(target)
+            require(row["status"] == "requires_capture", "delayed read not staged before completion")
+            if mode == "cached":
+                cache[target] = (row, ticket)
+            experiment.trace.add("ticketed-observer", "read", identity=target,
+                                 ticket_version=ticket.version, status=row["status"])
+            paused.set()
+            wait(resume)
+            if mode == "cached":
+                row, ticket = cache[target]
+                experiment.trace.add("ticketed-observer", "cache_hit", identity=target,
+                                     ticket_version=ticket.version)
+            try:
+                gate.observe(row, ticket)
+            except StaleObservation:
+                experiment.trace.add("ticketed-observer", "stale_rejected", identity=target)
+                outcome = "stale"
+            else:
+                outcome = "applied"
+            retry = gate.read_ticket(target)
+            gate.observe(experiment.provider.retrieve(target), retry)
+            experiment.trace.add("ticketed-observer", "retry_applied", identity=target,
+                                 ticket_version=retry.version)
+            return outcome
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        observer = pool.submit(worker)
+        try:
+            wait(paused)
+            # The paused worker holds no journal lock: freshness comes from the
+            # ticket, not from serializing the read with its application.
+            with closing(sqlite3.connect(experiment.path, timeout=0)) as probe:
+                probe.execute("BEGIN IMMEDIATE")
+                probe.rollback()
+            with closing(gate_type(experiment.path, EPOCH)) as gate:
+                if terminal == "canceled":
+                    for identity in experiment.amounts:
+                        experiment.provider.cancel(identity)
+                else:
+                    for identity in experiment.amounts:
+                        require(experiment.dispatch(gate, "payment-client", identity)["ok"], "capture failed")
+                reply = experiment.request(gate, "fresh-reconciler", {"op": "reconcile"})
+                require(reply["ok"], "fresh reconciliation rejected")
+            resume.set()
+            outcome = observer.result(timeout=TIMEOUT)
+        finally:
+            resume.set()
+    require(outcome == "stale", "stale observation was not rejected")
+    experiment.reconcile()
+    statuses = dict.fromkeys(experiment.amounts, terminal)
+    captures = list(experiment.amounts) if terminal == "succeeded" else []
+    result = experiment.checkpoint(statuses, captures=captures)
+    return {"family": "ticketed_observation", "terminal": terminal, "mode": mode,
+            "stale_rejections": 1,
+            "finding": "A read ticket refuses an older unserialized or cached row without a false conflict.",
+            **result, "history": experiment.trace.events}
+
+
 def cases(repeats):
     for repetition in range(repeats):
         for clients, payments, fault in itertools.product((2, 4, 8), (2, 4), ("normal", "lost_reply", "pending_last")):
@@ -472,6 +549,8 @@ def cases(repeats):
             yield admission_race, (operation, winner), repetition
         for terminal in ("succeeded", "canceled"):
             yield stale_reconciliation, (terminal,), repetition
+        for terminal, mode in itertools.product(("succeeded", "canceled"), ("direct", "cached")):
+            yield ticketed_observation, (terminal, mode), repetition
 
 
 def run_suite(repeats=3):
@@ -492,11 +571,12 @@ def run_suite(repeats=3):
             "resolved_cases": sum(r["resolved"] for r in results),
             "pending_cases": sum(r["outstanding_rights"] > 0 for r in results),
             "stale_read_conflict_cases": sum(r["observation_conflicts"] > 0 for r in results),
+            "stale_observations_rejected": sum(r.get("stale_rejections", 0) for r in results),
             "conflict_free_concurrent_reconciliation": all(not r["observation_conflicts"] for r in results),
             "max_capture_invocations_per_identity": max(r["max_capture_invocations_per_identity"] for r in results),
             "max_paid_effects_per_identity": max(r["max_paid_effects_per_identity"] for r in results),
             "python": platform.python_version(), "platform": platform.platform(),
-            "scope": "Bounded threaded workers with separate SQLite connections, 2/4 payments and 2/4/8 contending clients; controlled races and three default repetitions, not exhaustive concurrency or the serial socket server.",
+            "scope": "Bounded threaded workers with separate SQLite connections, 2/4 payments and 2/4/8 contending clients; controlled races, including unserialized ticketed and cached reads, and three default repetitions, not exhaustive concurrency or the serial socket server.",
             "source_sha256": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
                 "research/concurrent_clients/evaluate.py", "research/support.py", "src/trustbound/stripe_gate.py", "src/trustbound/credential_service.py")},
             "cases": results}

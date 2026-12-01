@@ -17,8 +17,9 @@
 \maketitle
 
 \begin{abstract}
-Payment operations requested by an AI agent may remain executable, or their
-outcomes unresolved, after the agent has stopped. We study when a trusted
+Stopping an autonomous agent does not stop the effects it has already set in
+motion. Payment operations requested by an AI agent may remain executable, or
+their outcomes unresolved, after the agent has stopped. We study when a trusted
 payment service can account for every payment in an epoch and exclude further
 payments under earlier authority. We give a Lean model in which operations are
 recorded before they receive execution authority and both actions are
@@ -34,10 +35,10 @@ workers exercise its reconciliation. The concurrent experiments uncovered a
 conflict caused by reordered provider reads, which serializing retrieval with
 journal updates, and read tickets for unserialized or cached reads, remove in
 all tested cases. The result separates two
-obligations that are easily conflated in practice---preventing future payments
-and accounting for past ones---and states precisely which service guarantees
-establish each.
-\keywords{Payments \and AI agents \and Lean \and Authorization \and Completeness}
+obligations that are easily conflated in practice---preventing future effects
+and accounting for past ones---and states precisely which guarantees of the
+trusted component that mediates an autonomous system's effects establish each.
+\keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Payments}
 \end{abstract}
 
 \section{Introduction}
@@ -60,6 +61,17 @@ outcome of a payment whose reply was lost. Card networks now promote
 agent-initiated payments with exactly these flight and hotel
 scenarios~\cite{mastercard2026,visa2026}, and an agent can make the right
 booking decision while leaving a payment unresolved.
+
+The same gap arises wherever an autonomous system acts on the world through a
+trusted intermediary: a vehicle, robot or spacecraft whose controller is halted
+while commands it issued are still queued or executing downstream, with some
+acknowledgements lost. Safe shutdown then needs two separate assurances: that no
+further effect can occur under authority already granted, and a complete
+account of the effects that did occur. Payments are a demanding instance of
+this problem, because effects are executed by an external provider, are
+irreversible once terminal, and may be reported late or not at all. We use
+payments throughout to keep the model concrete; the admission discipline
+depends only on identities, rights, effects and outcomes.
 
 We call the first property \emph{future-effect exclusion} and the combination
 of both \emph{exact closure} of a payment epoch. This paper asks: \emph{what
@@ -86,7 +98,8 @@ an unmediated route (Sect.~\ref{sec:theorem}).
 captures inert payment-object creation, registration before activation, and
 irreversible terminality (Sect.~\ref{sec:mapping}).
 \item An executable service implementing the discipline, whose recorded
-histories are projected into the model and checked in Lean
+histories are projected into the model and checked in Lean, a form of offline
+runtime verification~\cite{leucker2009}
 (Sects.~\ref{sec:impl}--\ref{sec:eval}).
 \item An evaluation with premise-removal mutations, an evidence-rule
 diagnostic, 864 bounded schedules, scripted request-only clients, and 96
@@ -609,7 +622,9 @@ detection~\cite{dijkstra1980} account for global state and outstanding work; our
 rights list abstracts that work. Atomic commit~\cite{gray2006} and
 sagas~\cite{sagas1987} coordinate or compensate partial execution;
 ARIES~\cite{aries1992} and RIFL~\cite{rifl2015} provide recovery and exactly-once
-retries. IronFleet~\cite{ironfleet2015} and Verdi~\cite{verdi2015} verify
+retries. Our trace checks follow runtime verification, which checks observed
+executions against a formal specification~\cite{leucker2009}.
+IronFleet~\cite{ironfleet2015} and Verdi~\cite{verdi2015} verify
 distributed implementations end to end by refinement, a stronger guarantee than
 our trace-level checks.
 
@@ -645,7 +660,9 @@ journal fixes the population that must be accounted for; discharging every
 outstanding right excludes future effects; truthful outcomes then give exact
 closure. The models are checked in Lean, mapped to a provider contract with
 inert objects, and connected to an executable service whose histories are
-checked against them. The most direct next step is an outcome-preserving
+checked against them. Because the discipline depends only on identities,
+rights, effects and outcomes, it applies to other autonomous systems whose
+effects pass through a trusted component. The most direct next step is an outcome-preserving
 refinement proof from the service to the model, which would turn the
 trace-level evidence into a guarantee for all executions.
 

@@ -25,8 +25,7 @@ regenerate `figures/architecture.pdf` and `figures/completeness.pdf`.
 
 ## Artifact
 
-The artifact is this repository, which the paper links to directly. Before
-posting, make the repository public. The [reviewer guide](../docs/REVIEWER_GUIDE.md) gives the
+The artifact is this repository, which the paper links to directly. The [reviewer guide](../docs/REVIEWER_GUIDE.md) gives the
 reproduction command; CI reruns it on Ubuntu and macOS for every push.
 
 The code is MIT-licensed; the manuscript is distributed under arXiv's

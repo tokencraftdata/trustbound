@@ -209,10 +209,8 @@ execute it on their own machine to establish independent reproduction.
 ## Access and publication
 
 The artifact is the public repository itself. The optional archive above is a self-contained
-subset for offline review and is not published separately. A private repository link alone does not provide reviewer access.
-Public/anonymous distribution and a permanent archive URL or DOI remain
-publication decisions. The existing MIT license covers the packaged code and
-technical documentation; manuscript terms are in paper/LICENSE.md.
+subset for offline review and is not published separately. The MIT license covers the
+code and technical documentation; manuscript terms are in paper/LICENSE.md.
 
 ## Boundaries of the result
 

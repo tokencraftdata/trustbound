@@ -3,18 +3,13 @@
 For the current single-command workflow covering this core, selected service
 tests, Lean-linked histories, and exported-evidence audits, use the
 [reviewer guide](REVIEWER_GUIDE.md). It also describes the versioned archive,
-fully pinned test dependencies, and manifest verification. The original narrow
-core command and historical evidence remain documented below.
+fully pinned test dependencies, and manifest verification. This page documents
+the narrower proof-and-diagnostic command, its exported evidence and provenance.
+The service-check supplement at the end does not change the core counts. Provider
+probes in the repository are outside these checks; see
+[the repository README](../README.md) and [validation runs](VALIDATION.md).
 
-Repository note: the core instructions below describe the narrower 5 November
-artifact. The 10 November release candidate adds a separately run service-check
-supplement, described at the end; it does not change the original core counts. The repository also contains the broader historical implementation and
-provider probes; those are outside the selected-core checks below. See
-[the repository README](../README.md) and [fresh validation](VALIDATION.md).
-
-Prepared 5 November 2026 for the manuscript *TrustBound: A Mechanized Case Study
-of Payment-Epoch Completeness*. This is a preparation package, not an arXiv
-submission or a provider certification. The code is released under the MIT
+This is not a provider certification. The code is released under the MIT
 license (see LICENSE). No provider account or credentials are needed to run it.
 
 ## What a successful run gives you

@@ -39,9 +39,6 @@ Unknown inert objects are safe only under the constrained activation contract.
 
 ## Diagram source
 
-The SVG files are editable vector assets; PNG files provide consistent GitHub
-rendering. `diagrams/render.py` regenerates SVG, PNG and vector PDF with Python, Pillow and ReportLab. This
-optional authoring dependency is not required to run TrustBound or its proofs.
-Both diagrams were inserted into the 6 November manuscript revision with
-explicit assumption-bounded captions. Vector PDF copies are included in the
-self-contained LaTeX source directory.
+The PNG files are rendered from the paper's TikZ figures in
+`paper/lncs/figures/src/`. To update them, run `build.sh` there, then render each
+PDF with `pdftoppm -png -r 200 -singlefile`.

@@ -6,9 +6,8 @@ evidence and require rejection. The [research contract](RESEARCH_CONTRACT.md)
 connects those checks to the implementation mechanisms and deployment obligations.
 The dated matrix below retains the scope of the original execution evidence.
 
-This matrix accompanies the 10 November manuscript clarification. It identifies
-what would justify A1–A5 in a deployment and what the current artifact actually
-checks. It adds no experiment, proof, provider contract or infrastructure.
+This matrix identifies what would justify the paper's assumptions A1–A5 in a
+deployment and what the artifact actually checks. It adds no experiment, proof, provider contract or infrastructure.
 
 | Premise | Required deployment evidence | Current mechanism and evidence | Remaining obligation |
 |---|---|---|---|

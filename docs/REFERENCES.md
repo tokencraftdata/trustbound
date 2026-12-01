@@ -22,13 +22,11 @@ supplies a complete real-deployment refinement. This is not an exhaustive review
   scope limits. [Paper](https://arxiv.org/html/2610.14419v1).
 
 Provider references and the distinction between actual test-mode work and
-documentation review are in [provider evidence](PROVIDERS.md). The extra
-foundational references and repository diagrams do not silently revise the
-manuscript currently under author review.
+documentation review are in [provider evidence](PROVIDERS.md).
 
-## Missing nearest neighbors added in the Option B revision
+## Closest related work
 
-The manuscript now also cites EffectBound (2609.02866v1), Salas (2609.31490v1),
+The paper also cites EffectBound (2609.02866v1), Salas (2609.31490v1),
 AcquireBound (2609.14744v2), Jiang et al. (2609.00060v1), Santos-Grueiro's
 commit-time authorization (2607.10487v2), and the individual closure Internet-Draft
 `draft-watts-oauth-agent-revocation-closure-03`. Source definitions and their

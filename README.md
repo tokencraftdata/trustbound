@@ -59,8 +59,7 @@ durable and ordered service, truthful and irreversible provider outcomes, and a
 faithful journal export. These are deployment obligations, not facts the
 artifact establishes. TrustBound is a research prototype, not a production
 payment service, and the Python service is not proved to refine the Lean models
-for all executions. See [claims and assumptions](docs/CLAIMS.md) and the
-[research contract](docs/RESEARCH_CONTRACT.md).
+for all executions. See [design, assumptions and limits](docs/DESIGN.md).
 
 ![Closure dependencies](docs/diagrams/completeness.png)
 
@@ -100,17 +99,15 @@ explains each output and its limits.
 |---|---|
 | [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage) and `StripeGate.lean` (provider contract) are the paper's core; the other files are supporting models. |
 | [`src/trustbound/`](src/trustbound/) | The executable service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit), and the broader travel prototype. |
-| [`research/`](research/) | Experiments: [service traces](research/service_refinement/README.md), [scripted clients](research/agent_behaviors/README.md) and [concurrent workers](research/concurrent_clients/README.md), each with recorded results. |
+| [`research/`](research/) | Experiments: service traces checked in Lean, scripted clients and concurrent workers, each with recorded results. |
 | [`scripts/`](scripts/) | Reproduction commands, the trace checker, and opt-in provider probes. |
 | [`tests/`](tests/) | Unit, fault-injection, crash and interface tests. |
 | [`evidence/`](evidence/) | Recorded output of the Lean core run, and the Stripe test-mode summary. |
 | [`results/baseline/`](results/baseline/) | Saved synthetic benchmark that reproduction compares against. |
-| [`docs/`](docs/) | Reviewer guide, claims, assumptions, architecture, providers and references. |
+| [`docs/`](docs/) | [Reviewer guide](docs/REVIEWER_GUIDE.md) and [design, assumptions and limits](docs/DESIGN.md). |
 | [`paper/`](paper/README.md) | LaTeX source, compiled PDF and arXiv package. |
 
 ![TrustBound architecture](docs/diagrams/architecture.png)
-
-See [architecture](docs/ARCHITECTURE.md) for the component boundaries.
 
 ## Development
 
@@ -141,7 +138,7 @@ All experiments in the paper use a provider simulator. The Stripe and Duffel
 scripts in `scripts/` are separate research probes: they need explicitly supplied
 test credentials and may create, capture, book or cancel test-account objects.
 Credentials and raw provider records are not included. See
-[provider evidence](docs/PROVIDERS.md).
+[providers](docs/DESIGN.md#providers).
 
 ## Paper and citation
 

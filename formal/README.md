@@ -30,5 +30,5 @@ tombstone, and that membership coverage does not require a fence. They are not
 core exports. To check them, compile `Admission.lean` to an `.olean` and run Lean
 on the example with that directory on `LEAN_PATH`.
 
-See [claim boundaries](../docs/CLAIMS.md), [core evidence](../evidence/core/summary.json)
+See [design and limits](../docs/DESIGN.md), [core evidence](../evidence/core/summary.json)
 and the [reviewer guide](../docs/REVIEWER_GUIDE.md).

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.0.0-dev"
 FILES = (
     "LICENSE", "requirements-reviewer.txt", "requirements-core.txt",
-    "docs/REVIEWER_GUIDE.md", "docs/RESEARCH_CONTRACT.md",
+    "docs/REVIEWER_GUIDE.md", "docs/DESIGN.md",
     "formal/lean-toolchain", "formal/Admission.lean", "formal/StripeGate.lean",
     "formal/check_admission.py", "formal/check_stripe_gate.py",
     "src/trustbound/__init__.py", "src/trustbound/closure_experiment.py",
@@ -22,9 +22,9 @@ FILES = (
     "scripts/build_reviewer_artifact.py", "scripts/check_trace_evidence.py",
     "research/service_refinement/check_traces.py",
     "research/support.py", "research/service_refinement/check_schedules.py", "tests/test_generated_schedules.py",
-    "research/agent_behaviors/evaluate.py", "research/agent_behaviors/README.md",
+    "research/agent_behaviors/evaluate.py",
     "research/agent_behaviors/evidence/results.json", "tests/test_agent_behaviors.py",
-    "research/concurrent_clients/evaluate.py", "research/concurrent_clients/README.md",
+    "research/concurrent_clients/evaluate.py",
     "research/concurrent_clients/evidence/results.json", "tests/test_concurrent_clients.py", "tests/test_reconciliation_ordering.py",
     "tests/test_observation_freshness.py",
     "research/service_refinement/evidence/traces.json",

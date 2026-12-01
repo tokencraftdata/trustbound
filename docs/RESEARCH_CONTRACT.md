@@ -140,11 +140,11 @@ command-service workers on separate SQLite connections over the same journal.
 The source simulator serializes its own irreversible outcomes. These are bounded
 threaded checks; the bundled socket server itself remains serial.
 
-The original run exposed six false conflicts when an older pending read arrived
-after terminal evidence. `StripeGate.reconcile` now holds a journal write
-transaction across each trusted retrieval and its application. The revised
-96-case run has 78 resolved cases, 18 genuinely pending cases, and no conflicts.
-A zero-wait lock probe and an unserialized-read mutation check the ordering repair.
+Without ordering, an older pending read that arrives after terminal evidence
+raises a false conflict. `StripeGate.reconcile` therefore holds a journal write
+transaction across each trusted retrieval and its application. The 96-case run
+has 78 resolved cases, 18 genuinely pending cases, and no conflicts. A zero-wait
+lock probe and an unserialized-read mutation check this ordering.
 Rows applied outside the lock (`observe`, including cached responses) must carry
 the `ReadTicket` taken before their read. A row whose ticket predates a newer
 applied observation, and which is only an earlier point of the recorded history,
@@ -158,4 +158,4 @@ A slow provider read blocks all journal writers. Trusted callbacks must enforce
 bounded timeouts and avoid journal re-entry. Source truth, freshness of sequential
 provider reads, and irreversible terminality remain assumptions. The change does
 not provide an atomic multi-object provider snapshot, universal refinement,
-monetary correctness, or eventual progress. The Lean contract is unchanged.
+monetary correctness, or eventual progress.

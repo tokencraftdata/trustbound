@@ -129,8 +129,8 @@ def main():
             strong = {x["configuration"]: x for x in arms}
             for key in ("coverage_accepted", "exact_accepted"):
                 assert strong["fenced_reconciliation"][key] == strong["conventional_reconciliation"][key]
-        historical = root / "results/evidence_only_2026-11-01/closure_benchmark.json"
-        assert result == json.loads(historical.read_text())
+        saved = root / "results/baseline/closure_benchmark.json"
+        assert result == json.loads(saved.read_text())
         suites = list(ET.parse(out / "baseline-tests.xml").getroot().iter("testsuite"))
         counts = {k: sum(int(s.get(k, "0")) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
         assert counts == {"tests": 9, "failures": 0, "errors": 0, "skipped": 0}, counts
@@ -139,10 +139,10 @@ def main():
             "exported_results_checked": 14, "premise_removal_mutations_rejected": 8,
             "baseline_test_counts": counts, "baseline_records": len(records),
             "same_public_evidence_groups_checked": len(records) // 4,
-            "per_state_strong_baseline_tie": True, "historical_result_semantically_equal": True,
+            "per_state_strong_baseline_tie": True, "saved_result_semantically_equal": True,
             "baseline_summary": result["summary"],
             "baseline_sha256": digest(out / "baseline/closure_benchmark.json"),
-            "historical_baseline_sha256": digest(historical),
+            "saved_baseline_sha256": digest(saved),
         })
     except Exception as exc:
         report["verification_error"] = repr(exc)

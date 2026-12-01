@@ -1,8 +1,8 @@
 {
-  "checked_at_utc": "2026-11-05T22:27:47.478593+00:00",
-  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
-  "source_sha256": "96c0afed87ea032553f74825a7c13e92050872d4c33e0b91a980ae06b5cab559",
-  "checker_sha256": "d6ba6f7eb4ed6ec33b6739cd1b7c2ddacf53391112948b8e42aa40c5731e1e9b",
+  "checked_at_utc": "2026-12-01T04:39:25.385623+00:00",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "source_sha256": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
+  "checker_sha256": "e7299d3a00a721598ea424ab2b527a37928397a2f3ff8897100c75d0c50ac18f",
   "check_exit_code": 0,
   "exported_theorems": [
     "reachable_coverage",

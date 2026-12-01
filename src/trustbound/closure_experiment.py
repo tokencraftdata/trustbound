@@ -116,7 +116,6 @@ def run() -> dict:
         "metadata": {
             "model": "evidence-only two-path bounded model v2",
             "synthetic": True,
-            "supersedes": "2026-10-27 oracle-contaminated closure counts; withdrawn",
             "claim_scope": "conditional coverage and exact closure; no live rail",
             "enumeration": "4^2 lifecycle states x 2^2 report masks x 2^2 fence masks x 2 bypass states",
             "authentication": "idealized; no cryptographic performance claim",

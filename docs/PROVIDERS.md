@@ -1,12 +1,12 @@
 # Provider evidence
 
-No provider calls are part of the repository upload or default reproduction.
+No provider calls are part of the default reproduction.
 
 | Provider | Executed work | Supported interpretation |
 |---|---|---|
-| Stripe | Saved 3 November test-mode path: 21 assertions, nine real HTTP requests, 200 test cents captured | Bounded behavior and reconciliation of known records. Complete admission coverage and credential isolation were not established. |
+| Stripe | One test-mode run of the prototype payment path: 21 assertions, nine real HTTP requests, 200 test cents captured | Bounded behavior and reconciliation of known records. Complete admission coverage and credential isolation were not established. |
 | Adyen | Official-documentation review of partial capture, cancellation and recovery; no API integration or payment test | An unresolved observation-to-terminality contract question, not a provider defect or new impossibility result. |
-| Duffel / LiteAPI | Earlier test-environment booking probes; scripts retained | Supporting travel prototype history, not part of the paper's core proof or the upload's provider validation. |
+| Duffel | Test-environment booking probe (`scripts/validate_duffel_sandbox.py`) | Supporting travel prototype, not part of the paper's core proof or provider validation. |
 
 Stripe cancellation is documented to prevent further charges through the named
 PaymentIntent. This object-scoped contract does not inventory other objects or
@@ -21,12 +21,12 @@ such a guarantee is impossible or absent from all provider contracts.
 [Capture](https://docs.adyen.com/online-payments/capture/),
 [Failure handling](https://docs.adyen.com/online-payments/capture/failure-reasons).
 
-The 60/30 EUR partial-capture example used in the research review was a proposed
+The 60/30 EUR partial-capture example is a proposed
 scenario, not an executed trace. Keep remaining provider recovery represented
 as outstanding authority until qualified evidence discharges it.
 
-Saved non-sensitive Stripe and local-simulator summaries are in
-`../evidence/historical/`. They are reported evidence, not independent replay of
+The saved non-sensitive Stripe summary is
+[`evidence/stripe-test-mode.json`](../evidence/stripe-test-mode.json). It is reported evidence, not independent replay of
 raw private records. A processor view obtained with the same processor/key is
 not an independently trusted issuer.
 

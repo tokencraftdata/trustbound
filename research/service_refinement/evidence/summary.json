@@ -1,17 +1,18 @@
 {
-  "executed_at_utc": "2026-11-10T21:04:27.318077+00:00",
-  "python": "3.12.14",
+  "executed_at_utc": "2026-12-01T04:39:50.217178+00:00",
+  "python": "3.13.18",
   "sqlite": "3.53.1",
-  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
   "source_sha256": {
-    "src/trustbound/stripe_gate.py": "4fadedca980147d95722b787883776321fbe6e735084ac00e640c51b8bc12dc3",
-    "src/trustbound/credential_service.py": "df865fee133d540e73a0793b9a20724787309e331c6a359cf5ba7d53484f6453",
-    "formal/Admission.lean": "96c0afed87ea032553f74825a7c13e92050872d4c33e0b91a980ae06b5cab559",
+    "src/trustbound/stripe_gate.py": "ef5e9c42bbdd0d710c6f89044b0f9a28f28d04670f6ac7a7fad95eed2dde7c01",
+    "src/trustbound/credential_service.py": "0286e6ca33cb9ef43d71e1ffc9ef39a05cf12c2aa69cc9de6e5e8b98e9ecaf41",
+    "src/trustbound/trace_evidence.py": "c52ce844b3774752c9c4628f063cd52dea9b820bbb01f0ed5af73ee3936f96b1",
+    "formal/Admission.lean": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
     "formal/StripeGate.lean": "f6847101a28783749b4703e3c406b895b5db05fe2396f92ecec1fc89cb3fd5fb",
-    "research/service_refinement/check_traces.py": "fb5d0a47982252a286d1343722b95222e990bc1c8c5a5d1619bce9751cf37889"
+    "research/service_refinement/check_traces.py": "5eca37ecc72534209ca156f97b1bcc044291dcffa2f0bbc2bde538907f4ed547"
   },
   "executed_service_traces": 6,
-  "projected_steps": 66,
+  "projected_steps": 64,
   "closed_trace_instances": 5,
   "unresolved_trace_instances": 1,
   "invalid_trace_inputs_rejected": 2,
@@ -67,6 +68,8 @@
       "return_code": 1
     }
   ],
+  "checks_passed": true,
+  "projection_audit_passed": true,
   "real_provider_calls": 0,
   "universal_implementation_refinement": false,
   "scope": "Lean checks projected finite execution histories and instantiates existing closure results. Python projection, event capture, SQLite durability, isolation and real-provider semantics remain unproved."

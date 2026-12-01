@@ -1,239 +1,168 @@
 # TrustBound
 
-**A research prototype for checking when a trusted payment service can account
-for earlier payments and rule out further effects from earlier authority.**
+**Mechanized completeness for payment epochs initiated by AI agents.**
 
-TrustBound contains Lean models, an experimental Python service, reproducible
-diagnostics, and a manuscript. Its contribution is a checked conditional model
-and an explicit account of the assumptions needed to apply it.
+[![arXiv](https://img.shields.io/badge/arXiv-2611.19551-b31b1b.svg)](https://arxiv.org/abs/2611.19551)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Problem](#the-problem) · [Supported result](#what-the-model-establishes) ·
-[Quick start](#quick-start-reproduce-the-results) ·
-[Code map](#code-map) · [Development](#development-and-local-checks) ·
-[Provider evidence](#provider-evidence) · [Paper and licensing](#paper-and-licensing)
+Stopping an autonomous agent does not stop the effects it has already set in
+motion. TrustBound asks what a trusted payment service must guarantee so that,
+for a fixed scope of payments called an **epoch**, it can show both that **no
+further payment can happen** under authority granted earlier and **exactly which
+payments did happen**. The repository contains the Lean models and proofs, an
+executable Python service, the experiments reported in the paper, and the paper
+itself.
+
+[The problem](#the-problem) · [Result](#the-result) ·
+[Reproduce](#reproduce-the-results) · [Repository layout](#repository-layout) ·
+[Development](#development) · [Paper and citation](#paper-and-citation) ·
+[License](#license)
 
 ## The problem
 
-Imagine you ask an AI travel assistant to book a flight and a hotel. The assistant
-is a software client: it sends payment requests to a separate payment service.
-Once a request has been accepted, processing can continue independently of the
-assistant that sent it.
+A travel business uses software agents to book a flight and a hotel. The hotel
+agent requests a $200 payment, the payment service sends it to the provider, and
+no reply arrives before the timeout. Pausing the agent stops new requests, but
+the request already sent may still complete minutes later, or may already have
+completed with only the reply lost. Before closing the books, an operator needs
+two separate answers:
 
-Suppose the assistant sends a hotel payment request, but you tell it to stop
-before a reply arrives. Stopping the assistant prevents it from sending new
-requests; it does not automatically recall a request already sent. That request
-may still be queued or in progress at the payment service or its provider, so
-the hotel payment could complete after the assistant has stopped.
+1. **Can any further payment still happen under authority granted earlier?**
+2. **Which payments actually happened?**
 
-There is also a different source of uncertainty: the provider may have already
-processed the payment, but its reply was lost. Even if the service subsequently
-establishes that no further payment can occur, the earlier outcome remains
-unknown until a trustworthy record establishes what happened. Preventing future
-payments and accounting for past payments are therefore two separate obligations.
+Stopping the agent, revoking a key or rejecting new requests answers neither.
+Knowing that nothing more can execute still does not reveal the outcome of a
+payment whose reply was lost.
 
-TrustBound studies **exact closure** for a fixed scope of payment operations,
-called an **epoch**. Closure requires both:
+## The result
 
-- A complete account of which payment operations in that scope actually took
-  effect, identified by their operation IDs.
-- Evidence that no outstanding permission or in-flight request can produce
-  another effect in that scope.
+TrustBound's admission discipline has three rules:
 
-The research evaluates the service rules and evidence needed to establish these
-conditions, not an AI agent's planning ability. Receipts and signed reports can
-identify individual events or their sources, but they do not by themselves
-establish that every relevant operation and remaining permission is accounted for.
+1. **Record before granting.** Every operation's identity enters a durable
+   journal before it receives authority to produce an effect.
+2. **Fence admission.** Recording and granting are serialized with a fence that
+   stops new admissions, which fixes the journal's population.
+3. **Discharge and report.** Once no remaining right can produce an effect,
+   truthful outcomes for the fixed journal give exact identity-level accounting.
 
-## What the model establishes
+In Lean 4, we prove that after fencing, all rights and effects stay within the
+fixed journal; that discharging those rights prevents further effects; and that
+truthful outcomes then give exact closure for every permitted continuation. A
+provider-contract model, mapped to the admission model, keeps created payment
+objects inert until registered. Eight premise-removal mutations confirm that each
+key premise is needed, and counterexecutions show that neither a fence nor
+drainage alone suffices.
 
-The admission model connects three rules:
+The results hold under five stated assumptions (A1–A5): request-only agents
+without host or credential access, mediation of every effect-capable route, a
+durable and ordered service, truthful and irreversible provider outcomes, and a
+faithful journal export. These are deployment obligations, not facts the
+artifact establishes. TrustBound is a research prototype, not a production
+payment service, and the Python service is not proved to refine the Lean models
+for all executions. See [claims and assumptions](docs/CLAIMS.md) and the
+[research contract](docs/RESEARCH_CONTRACT.md).
 
-1. **Record before granting authority.** Each operation's identity must be in
-   the service journal before it can receive permission to produce an effect.
-2. **Fence admission.** Recording and granting authority are serialized with a
-   fence that stops new admissions and fixes the journal's population.
-3. **Discharge remaining rights and report outcomes truthfully.** Once earlier
-   permissions can no longer produce effects, truthful outcomes for the fixed
-   journal give exact identity-level accounting.
+![Closure dependencies](docs/diagrams/completeness.png)
 
-Under these rules, Lean checks that rights and effects stay within the fixed
-journal after fencing, and that closure holds for every permitted finite
-continuation once the remaining rights are discharged and outcomes are truthful.
-The constrained provider model additionally requires registration before
-activation and keeps unregistered objects inert.
+## Reproduce the results
 
-These results assume a trusted service and journal, request-only agents without
-host or credential access, mediation of every in-scope activation route,
-committed state that is not rolled back, truthful provider outcomes and
-irreversible discharge, and a faithful journal export. These are deployment
-obligations, not facts established by running the artifact.
-
-A fence alone does not cancel earlier requests, and drainage alone does not
-reveal unknown past outcomes. This is **not a production payment service**,
-a proof of monetary totals, or a new general closure principle. The Python
-implementation is not proved to refine the Lean models for all executions.
-
-See the [assumptions and claim boundaries](docs/CLAIMS.md),
-[implementation evidence](docs/ASSUMPTION_EVIDENCE.md), and
-[closure dependency diagram](docs/diagrams/completeness.png).
-The [research contract](docs/RESEARCH_CONTRACT.md) defines the terminology,
-positions the contribution, and explains the agent role and the evidence
-still needed for deployment.
-
-## Quick start: reproduce the results
-
-Clone the repository and run these commands from its root on Linux or macOS.
-You need **Python 3.11+** and a separate **Lean 4.19.0** installation. The
-requirements file pins pytest 9.0.2 and its runtime dependencies. CI runs the
-same command on Ubuntu 24.04 and macOS 15 for every push. The workflow needs no
-provider account, SDK, Docker, or network access after dependency setup.
+You need Linux or macOS, **Python 3.11+** and **Lean 4.19.0** (installed
+separately; Mathlib is not needed). No provider account, SDK, Docker or network
+access is needed after installing the pinned Python dependencies.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-reviewer.txt
 .venv/bin/python scripts/reproduce_reviewer_artifact.py \
   --lean /absolute/path/to/lean-4.19.0/bin/lean \
-  --output results/my-reviewer-run
+  --output results/my-run
 ```
 
-Replace the Lean path with your installed compiler. Use a new output directory
-for each run. Assertion-based checkers reject `-O` and `PYTHONOPTIMIZE`.
+Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
+`-O`. A successful run exits with status 0, writes `checks_passed: true` to
+`summary.json`, and reproduces:
 
-The [reviewer guide](docs/REVIEWER_GUIDE.md) explains each output, the
-integrity checks and the expected scenario outcomes.
+| Check | Result |
+|---|---|
+| Lean core (`core/`) | 14 exported results, 8 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| Service histories checked in Lean (`traces/`) | 6 histories, 64 transitions: 5 closed, 1 undrained, 2 invalid inputs rejected |
+| Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts |
+| Scripted clients | 40 cases across five request-only policies |
+| Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts |
 
-### Expected results
+GitHub Actions runs the same command on Ubuntu 24.04 and macOS 15 for every
+push, from a freshly extracted package. The [reviewer guide](docs/REVIEWER_GUIDE.md)
+explains each output and its limits.
 
-A successful run exits with status 0 and writes these outputs under the chosen
-directory:
+## Repository layout
 
-- **`summary.json`**: `checks_passed: true` records that the selected checks passed.
-- **`core/admission/` and `core/provider_contract/`**: proof and mutation logs for **14
-  exported results** and **eight rejected premise-removal mutations**.
-- **`core/baseline-tests.xml`**: **nine diagnostic tests** passed.
-- **`core/baseline/closure_benchmark.json`**: **2,048 synthetic diagnostic records**
-  reproduce the saved result. Command logs and source hashes record the run's inputs.
-- **`service-tests.xml`**: selected service, crash, trace-audit, and packaging tests.
-- **`traces/`**: six histories with 64 transitions checked against Lean; five
-  closed cases, one undrained case, and two rejected invalid inputs.
-- **`exported-trace-audit.json`**: a separate audit of the exported histories,
-  checking event mappings, authority/effect coverage, and expected outcomes.
-- **`generated-schedules.json`**: 864 bounded Python cases covering operation
-  orders, lost replies, abandoned claims, retries, and database reopenings.
-- **`agent-behaviors.json`**: 40 cases comparing five scripted request-only
-  policies, with client outcomes separated from later operator reconciliation.
+| Path | Contents |
+|---|---|
+| [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage) and `StripeGate.lean` (provider contract) are the paper's core; the other files are supporting models. |
+| [`src/trustbound/`](src/trustbound/) | The executable service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit), and the broader travel prototype. |
+| [`research/`](research/) | Experiments: [service traces](research/service_refinement/README.md), [scripted clients](research/agent_behaviors/README.md) and [concurrent workers](research/concurrent_clients/README.md), each with recorded results. |
+| [`scripts/`](scripts/) | Reproduction commands, the trace checker, and opt-in provider probes. |
+| [`tests/`](tests/) | Unit, fault-injection, crash and interface tests. |
+| [`evidence/`](evidence/) | Recorded output of the Lean core run, and the Stripe test-mode summary. |
+| [`results/baseline/`](results/baseline/) | Saved synthetic benchmark that reproduction compares against. |
+| [`docs/`](docs/) | Reviewer guide, claims, assumptions, architecture, providers and references. |
+| [`paper/`](paper/README.md) | LaTeX source, compiled PDF and arXiv package. |
 
-The diagnostic reuses **64 distinct public inputs per arm**. Both strong labels
-share one acceptance function, and both weak labels share another. Agreement is
-a consistency control, not an independent product comparison or validation of
-theorem soundness; the comparison implements no witnessing protocol.
+![TrustBound architecture](docs/diagrams/architecture.png)
 
-The [concurrent-worker experiment](research/concurrent_clients/README.md) adds
-96 cases with multiple clients and payment identities. It resolves 78 and
-leaves 18 genuinely pending, with no false observation conflicts. Each provider
-retrieval and its journal update run in one write transaction, so an older read
-cannot overtake a newer one; the cost is that the journal write lock is held
-during each retrieval. Reads applied outside that lock, directly or from a
-cache, carry a read ticket taken before the read was issued; a row that only
-predates a newer applied observation is refused as stale instead of raising a
-false conflict. The experiment's README also documents the read-overtaking
-conflict these mechanisms fix. The bounded checks do not establish
-conflict-free reconciliation or progress for all executions.
+See [architecture](docs/ARCHITECTURE.md) for the component boundaries.
 
-A successful run is a **reproduction report**, not a closure certificate for a
-real merchant. It makes no processor requests and does not establish deployment
-assumptions A1–A5. See the [reviewer guide](docs/REVIEWER_GUIDE.md) for the
-workflow and the [core artifact guide](docs/CORE_ARTIFACT.md) for the narrower
-proof-and-diagnostic command and its provenance.
+## Development
 
-## Code map
-
-The repository includes a narrow formal core and a broader experimental codebase:
-
-- **Paper core:** [Admission.lean](formal/Admission.lean) models fencing, identity
-  coverage, and drainage; [StripeGate.lean](formal/StripeGate.lean) models the
-  constrained provider contract. [reproduce_core_claim.py](scripts/reproduce_core_claim.py)
-  runs the selected proof checks and evidence diagnostic.
-- **Experimental service:** [stripe_gate.py](src/trustbound/stripe_gate.py)
-  implements the persistent gate; [credential_service.py](src/trustbound/credential_service.py)
-  exposes a restricted request interface. Neither establishes hostile-host isolation.
-- **Service-to-model examples:** [service_refinement/](research/service_refinement/README.md)
-  checks six service histories with 64 projected transitions: five reach the
-  closure theorem and one remains undrained. These selected executions do not
-  prove refinement for all implementation behavior.
-  [trace_evidence.py](src/trustbound/trace_evidence.py) separately checks the
-  supplied snapshots and command/event changes against the declared mapping.
-- **Broader prototype:** [coordinator.py](src/trustbound/coordinator.py),
-  [allocation.py](src/trustbound/allocation.py), and [epoch.py](src/trustbound/epoch.py)
-  implement travel coordination, signed allocations, and local epoch models.
-  [protocol.py](src/trustbound/protocol.py) uses pinned UCP/AP2 SDKs for local
-  artifact generation and verification; it does not establish live conformance.
-- **Other models and experiments:** [formal/](formal/README.md) and
-  [research/](research/) retain separate amount, observer, dispatch, and candidate
-  studies. They do not establish end-to-end monetary composition.
-- **Checks and tools:** [tests/](tests/) contains unit, fault, crash, and synthetic
-  interface checks. [scripts/](scripts/) contains reproduction tools, local
-  checks, and opt-in provider probes.
-- **Manuscripts and records:** [paper/](paper/README.md) contains the manuscripts
-  and sources; [docs/](docs/), [evidence/](evidence/), and [results/](results/)
-  contain explanations and recorded runs.
-
-![TrustBound trusted-service architecture](docs/diagrams/architecture.png)
-
-See [architecture and diagrams](docs/ARCHITECTURE.md) for the component boundaries.
-
-## Development and local checks
-
-After creating the virtual environment above, install the broader project's
-dependencies, including the pinned UCP/AP2 SDK revisions, and run its test suite:
+To run the full test suite, install the project with its development
+dependencies (this includes the pinned UCP/AP2 SDKs used by the travel
+prototype):
 
 ```sh
 .venv/bin/python -m pip install -e '.[dev]'
 PYTHONPATH=src .venv/bin/python -m pytest -q tests
 ```
 
-Some tests use local processes and Unix sockets. Synthetic container-configuration
-tests do not start Docker or establish OS isolation; the isolation helpers they
-use are test fixtures, not a recommended deployment.
-See [validation notes](docs/VALIDATION.md) for the recorded environment and checks.
+Some tests use local processes and Unix sockets. The container-configuration
+tests do not start Docker or establish OS isolation.
 
-For the separate service trace checks and selected gate/interface/crash tests,
-follow the [service reproduction guide](research/service_refinement/README.md#reproduction).
-
-### Local processor simulation
-
-This optional simulation needs no credentials and makes no Stripe API requests:
+A local processor simulation, which needs no credentials and makes no network
+requests, shows how a broader ledger catches a bypass that observing known
+objects misses:
 
 ```sh
 PYTHONPATH=src .venv/bin/python scripts/validate_completeness_boundary.py \
-  --output results/my-local-boundary-run
+  --output results/local-boundary
 ```
 
-Use a new output directory. The simulation's broader ledger can distinguish a
-bypass that observations of known objects miss; it is not real-provider evidence.
+### Provider probes
 
-## Provider evidence
+All experiments in the paper use a provider simulator. The Stripe and Duffel
+scripts in `scripts/` are separate research probes: they need explicitly supplied
+test credentials and may create, capture, book or cancel test-account objects.
+Credentials and raw provider records are not included. See
+[provider evidence](docs/PROVIDERS.md).
 
-Stripe has one bounded **test-mode** run of an early prototype, not production
-validation.
-Adyen has a **documentation-only** contract review; no Adyen integration or test
-payment was executed. See [provider evidence](docs/PROVIDERS.md) and
-[focused references](docs/REFERENCES.md) for their distinct scopes.
+## Paper and citation
 
-Provider scripts are separate from ordinary reproduction. They require explicitly
-supplied test credentials and may create, capture, book, or cancel test-account
-objects. Credentials and raw private provider records are not included in the
-repository.
+*TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents*,
+by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi.
+[arXiv:2611.19551](https://arxiv.org/abs/2611.19551). The [paper guide](paper/README.md)
+covers the PDF, LaTeX source and build.
 
-## Paper and licensing
+```bibtex
+@misc{nandi2026trustbound,
+  title         = {TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents},
+  author        = {Nandi, Sandip and Bose, Aishwarya and Bose, Apurba and Bakshi, Soovadeep},
+  year          = {2026},
+  eprint        = {2611.19551},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}
+```
 
-The paper, *TrustBound: Mechanized Completeness for Payment Epochs Initiated by
-AI Agents*, is by **Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep
-Bakshi (Independent Researchers)**. One LNCS version serves both the arXiv
-preprint and the NFM 2027 submission. The [paper guide](paper/README.md) lists
-the PDF, LaTeX source, arXiv package and build instructions.
+## License
 
 The code, Lean models, scripts, tests, evidence and technical documentation are
-released under the [MIT license](LICENSE). The manuscript is not MIT-licensed; it
-will be posted under arXiv's non-exclusive distribution license (see
-[paper/LICENSE.md](paper/LICENSE.md)).
+released under the [MIT license](LICENSE). The manuscript is not MIT-licensed;
+see [paper/LICENSE.md](paper/LICENSE.md).

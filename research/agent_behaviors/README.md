@@ -47,7 +47,7 @@ source effect, remaining right, retained amount, and closure verdict. It does
 not infer expected values from service snapshots. Checks run after each request
 and reopen. Regression tests require rejection of three broken variants:
 repeated command claims, premature closure, and acceptance of forged reports.
-These are separate from the original eight Lean mutations and four schedule
+These are separate from the eight Lean premise-removal mutations and four schedule
 checker variants.
 
 Each case records the result immediately after the client stops. A separate

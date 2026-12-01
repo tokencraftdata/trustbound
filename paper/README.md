@@ -4,8 +4,8 @@
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi
 (Independent Researchers).
 
-One paper serves both the arXiv posting and the NFM 2027 submission (regular
-paper, Springer LNCS, 16 pages plus references).
+Preprint: [arXiv:2611.19551](https://arxiv.org/abs/2611.19551). The paper uses
+Springer's LNCS format.
 
 | File | What it is |
 |---|---|
@@ -17,8 +17,8 @@ paper, Springer LNCS, 16 pages plus references).
 
 From `lncs/`, run `pdflatex -interaction=nonstopmode -halt-on-error main.tex`
 three times. The bibliography is embedded in `references.tex`. To rebuild the
-arXiv ZIP, zip `main.tex`, `references.tex`, the two PDFs in `figures/` and a
-copy of `llncs.cls`, then check that the extracted ZIP compiles.
+arXiv ZIP, zip `main.tex`, `references.tex`, the two PDFs in `figures/` and
+`llncs.cls`, then check that the extracted ZIP compiles.
 
 The figures are TikZ sources in `lncs/figures/src/`. Run `build.sh` there to
 regenerate `figures/architecture.pdf` and `figures/completeness.pdf`.

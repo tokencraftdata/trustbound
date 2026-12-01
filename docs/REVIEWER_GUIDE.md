@@ -25,7 +25,7 @@ python3 -m venv .venv
 
 Use a new output directory. The command checks the pinned Lean version and all
 five pinned Python runtime dependencies. Do not set `PYTHONOPTIMIZE` or use `-O`;
-the assertion-based checkers now reject that mode explicitly. The standalone
+the assertion-based checkers reject that mode explicitly. The standalone
 trace-evidence audit uses explicit checks and also works with optimization enabled.
 
 After setup, reproduction makes no network or provider requests. Some selected
@@ -41,8 +41,7 @@ only its pinned dependencies in a fresh environment, and run the command above.
 The jobs retain the ZIP, manifest, checksums, summaries, and logs for 30 days.
 The full SDK-dependent regression suite runs in a separate Ubuntu job and records
 its resolved dependency versions; those broader dependencies are not all pinned.
-These jobs test current sources, not the older checked-in release ZIP. A workflow
-definition alone is not evidence of a successful run: consult its run status and
+A workflow definition alone is not evidence of a successful run: consult its run status and
 downloaded results for the exact revision and platform.
 
 Success means exit status 0 and `checks_passed: true` in `summary.json`:
@@ -60,8 +59,8 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`:
 - `traces/projection-audit.json`: each scenario's description, expected outcome,
   and the source-event mapping checked before compilation.
 - `exported-trace-audit.json`: a separate replay of the newly written trace JSON.
-- `reference-trace-audit.json`: an audit of the included historical example
-  traces. These reference traces are not relabeled as new execution evidence.
+- `reference-trace-audit.json`: an audit of the recorded reference traces in
+  `research/service_refinement/evidence/`.
 - `generated-schedules.json`: 864 finite Python cases with replayable operation
   orders, fault modes, restart choices, and final effect/authority counts.
 - `agent-behaviors.json`: five scripted request-only policies across four provider
@@ -71,11 +70,11 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`:
   and no observation conflicts. The six overlapping-read cases verify serialized
   retrieval/application; the twelve ticketed cases verify that an unserialized
   or cached older row is refused as stale (`stale_observations_rejected` is 12);
-  `conflict_free_concurrent_reconciliation` is **true** for this bounded run. The earlier false-conflict run is retained historically.
+  `conflict_free_concurrent_reconciliation` is **true** for this bounded run.
 - `summary.json` and job logs: tool versions, selected source hashes, dependency
   versions, test counts, command results, and explicit evidence limits.
 
-The original four core numbers remain unchanged. The 2,048 diagnostic records
+The 2,048 diagnostic records
 reuse only 64 distinct public inputs per arm; the two strong labels share an
 acceptance function. They are not an independent algorithm comparison.
 
@@ -120,11 +119,11 @@ fault, restart choice, and executed prefix so the case can be replayed.
 
 These are bounded serial orderings of one payment, not all concurrent executions.
 Some orders reach the same state. The generated tests simulate lost replies and
-abandoned claims; restart here means close/reopen, not a power failure. The existing
-subprocess crash tests remain separate. Four deliberately broken gate variants
+abandoned claims; restart here means close/reopen, not a power failure. The
+subprocess crash tests are separate. Four deliberately broken gate variants
 check sensitivity to a missing fence, repeated claim, premature closure, and
-missing journal. The six Lean-certified histories and their proof counts are
-unchanged; the 864 cases are Python checks without additional Lean certificates.
+missing journal. The 864 cases are Python checks without additional Lean
+certificates.
 
 ## Scripted agent behaviors
 
@@ -183,7 +182,7 @@ rejected. Tests also deliberately corrupt traces and require rejection.
 The builder uses an explicit source list. It includes Lean sources and checkers,
 the selected Python modules and tests, pinned dependencies, documentation, and
 recorded reference traces. It excludes credentials, local databases, installed
-toolchains, provider probes, and unrelated historical experiments.
+toolchains, provider probes, and unrelated experiments.
 
 It writes a ZIP and a sibling `.sha256` file. Archive entry order, timestamps,
 and permissions are fixed, so repeat builds with the same inputs and compression

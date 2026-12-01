@@ -15,9 +15,9 @@ private/
 *.db-*
 *.sqlite*
 results/*
-!results/evidence_only_2026-11-01/
-results/evidence_only_2026-11-01/*
-!results/evidence_only_2026-11-01/closure_benchmark.json
+!results/baseline/
+results/baseline/*
+!results/baseline/closure_benchmark.json
 tmp/
 .venv/
 __pycache__/
@@ -30,4 +30,4 @@ __pycache__/
 *.aux
 *.out
 *.synctex.gz
-review/build/
+formal/examples/build/

@@ -92,7 +92,6 @@ def main():
     assert len(enriched) == 2
     result = {
         "checked_at_utc": datetime.now(timezone.utc).isoformat(),
-        "review_date_local": "2026-11-04",
         "candidate": "exact payment completeness from permanent drain without outcome evidence",
         "candidate_holds_in_diagnostic": False,
         "reachable_states": len(paths),

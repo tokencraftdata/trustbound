@@ -1,10 +1,10 @@
 {
-  "checked_at_utc": "2026-11-05T22:27:47.456969+00:00",
-  "lean": "Lean (version 4.19.0, arm64-apple-darwin23.6.0, commit 6caaee842e94, Release)",
+  "checked_at_utc": "2026-12-01T04:39:25.404770+00:00",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
   "sources_sha256": {
     "StripeGate.lean": "f6847101a28783749b4703e3c406b895b5db05fe2396f92ecec1fc89cb3fd5fb",
-    "Admission.lean": "96c0afed87ea032553f74825a7c13e92050872d4c33e0b91a980ae06b5cab559",
-    "check_stripe_gate.py": "acb1d78501d246574dd3f347200c52f0957b1a79fa10d895e4de2553b4ce5dc5"
+    "Admission.lean": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
+    "check_stripe_gate.py": "d75df90c646cb13619ce31f7a43ae0bc5f460f8389502edc05ac3932d2fe33be"
   },
   "check_exit_code": 0,
   "exported_theorems": [

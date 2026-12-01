@@ -24,9 +24,11 @@ programs describe their own scope; only the selected core is exercised by the
 default reproduction command. `check_retention_boundary.py` and
 `check_drain_observation.py` are finite diagnostics, not Lean proofs.
 
-The two reviewer examples in `../review/AdmissionSemantics.lean` clarify that
-admission cancellation before a first grant is not a permanent tombstone, and
-that membership coverage does not require a fence. They are not new core exports.
+The two examples in [`examples/AdmissionSemantics.lean`](examples/AdmissionSemantics.lean)
+show that admission cancellation before a first grant is not a permanent
+tombstone, and that membership coverage does not require a fence. They are not
+core exports. To check them, compile `Admission.lean` to an `.olean` and run Lean
+on the example with that directory on `LEAN_PATH`.
 
 See [claim boundaries](../docs/CLAIMS.md), [core evidence](../evidence/core/summary.json)
-and [current repository validation](../docs/VALIDATION.md).
+and the [reviewer guide](../docs/REVIEWER_GUIDE.md).

@@ -2,12 +2,12 @@
 
 This evaluation extends the serial client-policy comparison with actual threaded
 service workers sharing a SQLite journal. Each worker opens its own `StripeGate`
-connection and calls the existing `CommandService.handle` interface. The bundled
+connection and calls the `CommandService.handle` interface. The bundled
 Unix-socket listener remains serial; this is a test of a possible multiple-worker
 arrangement, not evidence that the shipped listener serves requests concurrently.
-The revised command service serializes each provider retrieval with its journal
-update. Rows applied outside that serialization carry a read ticket. Lean models
-are unchanged; no LLM or real payment provider is invoked.
+The command service serializes each provider retrieval with its journal update.
+Rows applied outside that serialization carry a read ticket. No LLM or real
+payment provider is invoked.
 
 ## Experimental design
 
@@ -60,23 +60,21 @@ claims, premature closure, a missing journal identity, an unserialized retrieval
 and a gate that ignores read tickets. Fourteen unit tests in
 `tests/test_observation_freshness.py` cover the ticket rule directly.
 Six additional reconciliation tests exercise contradictions, identity binding,
-retrieval failure, and process termination during retrieval. These are separate from earlier Lean
-mutations and checker tests.
+retrieval failure, and process termination during retrieval. These are separate from the
+Lean mutations and checker tests.
 
 ## Results and tradeoff
 
-The revised reference run passes all scenario assertions: **78 cases resolve,
+The reference run passes all scenario assertions: **78 cases resolve,
 18 remain pending, and none has an observation conflict**; all 12 stale ticketed
 rows are refused. Every identity has
 at most one capture invocation and one paid effect. The overlap checks observe
 no premature closure, omitted effect/right, or admission after the fence.
 `conflict_free_concurrent_reconciliation` is true for these bounded cases only.
 
-The earlier run is retained in `evidence/results-before-serialization-2026-11-12.json`:
-60 resolved, 18 pending, six false conflicts. That harness let a newer terminal
-read overtake a delayed pending read. The revised harness tests the prevented
-overtaking with a write-lock probe rather than requiring the old interleaving.
-The separate unserialized-read mutation is rejected by that probe.
+Without serialization, a newer terminal read can overtake a delayed pending read
+and raise a false conflict. The harness checks that this overtaking is prevented
+with a write-lock probe, and an unserialized-read mutation is rejected by it.
 
 `StripeGate.reconcile` holds a SQLite write transaction across retrieval and
 application. This serializes service reconciliation across workers sharing the
@@ -90,7 +88,7 @@ returns the payment's durable observation version, which increments whenever an
 applied observation changes the record. A read issued under version v was served
 after every change counted in v. If the version is still v when the row is
 applied, the row is checked strictly, and a row that looks older is a provider
-regression conflict as before. If the version has advanced, the row may predate
+regression conflict. If the version has advanced, the row may predate
 the newer observation. When it is only an earlier point of the recorded history
 (uncertain, with no more money received), it is refused as `stale_observation`
 without a conflict and can be retried. Any other difference, such as a different

@@ -173,6 +173,39 @@ admitted population is completely accounted for \emph{and} future effects are
 excluded. We seek conditions under which a service can establish exact closure
 at the granularity of effect identities.
 
+Execution stopped is what effect-closure results such as
+EffectBound~\cite{effectbound} establish. Exact closure adds an account of the
+past, and the two are logically independent. After the hotel pays and its reply
+is lost, execution has stopped but the payment is unaccounted for; conversely,
+truthful reports for every completed payment say nothing about a right still
+held by the provider. Exact closure therefore needs discharge \emph{and}
+truthful outcomes over a population that admission has fixed, and the closure
+theorem below states that combination.
+
+\paragraph{Beyond payments.}
+The model has only identities, rights, effects and outcomes.
+Table~\ref{tab:autonomy} maps it to an autonomous system whose controller is
+halted while actuator commands it issued are still queued downstream.
+
+\begin{table}[t]
+\centering\small
+\caption{The same terms for payments and for an autonomous command interface.}
+\label{tab:autonomy}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.2em}}X@{\hspace{1.2em}}X@{}}
+\toprule
+Model term & Payment service & Autonomous system \\
+\midrule
+Identity & Payment & Actuator command \\
+Right & Authority to capture & Authority to run a command \\
+Effect & Captured payment & Physical action performed \\
+Executor & Payment provider & Actuator or downstream controller \\
+Fence & Stop admitting payments & Stop accepting new commands \\
+Discharge & Terminal capture or cancellation & Command run or flushed for good \\
+Outcome & Reconciled provider status & Confirmed execution state \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \paragraph{Following one payment.}
 Table~\ref{tab:hotel} follows the hotel payment $h$ through the service.
 Approval and command creation belong to the trusted service; an agent can only
@@ -211,7 +244,7 @@ or on the identity domain. The model represents one effect per identity.
 \centering\small
 \caption{Admission model transitions. Unlisted fields are unchanged.}
 \label{tab:steps}
-\begin{tabularx}{\linewidth}{@{}l X X@{}}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{2em}}l@{\hspace{2em}}X@{}}
 \toprule
 Action & Guard & State change \\
 \midrule
@@ -421,7 +454,7 @@ Service histories (RQ3) & 6 histories, 64 transitions accepted by Lean; 5 closed
 Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
 Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts. \\
-Regression tests & 189 run by the reproduction command; 422 in total. \\
+Regression tests & 189 run by the reproduction command; 422 in the full suite, which also covers the broader prototype. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -535,7 +568,8 @@ requests sent by the invalid-request policy (five per case) are rejected. The di
 \emph{learn}: retries and status polls obtain no fresh provider evidence, so
 only reconciling clients resolve cases themselves. Reconciliation establishes
 terminal outcomes but correctly cannot discharge genuinely pending work, which
-is why 10 cases stay open. This mirrors the theorem's separation between
+is why 10 of the 40 cases (the two pending-provider cases of each policy)
+stay open. This mirrors the theorem's separation between
 excluding future effects and knowing past ones.
 
 \paragraph{Concurrent workers.}
@@ -600,9 +634,12 @@ ignores tickets.
 \label{sec:related}
 \paragraph{Effect closure and mediation.}
 EffectBound separates future-use closure, policy-relative effect closure and
-quiescence, with Lean checks for a finite-contract reduction~\cite{effectbound};
-TrustBound additionally requires exact accounting of past effects from
-truthful outcomes. Commit-time authorization requires a complete, current
+quiescence, with Lean checks for a finite-contract reduction~\cite{effectbound}.
+Its guarantees concern the future: whether further effects remain possible.
+TrustBound adds the past. It fixes the admitted population before discharge and
+proves that truthful outcomes over that population identify exactly which
+effects occurred, a property that future-effect closure neither implies nor is
+implied by (Sect.~\ref{sec:model}). Commit-time authorization requires a complete, current
 justification at an atomic sink~\cite{cta}. Salas separates proposal
 computation from authoritative admission and explains why a ledger cannot
 discover effects that bypass its records~\cite{salas}. AcquireBound quarantines
@@ -741,36 +778,5 @@ other. The source and saved outputs of both observations are in the
 repository. Neither establishes production behavior or conformance with the
 Universal Commerce Protocol (UCP) or the Agent Payments Protocol
 (AP2).
-
-\section{Supplementary Implementation Details}
-\label{app:implementation}
-\paragraph{Checkout-bound authorization.}
-The service authorizes a payment only from facts extracted from the
-authenticated checkout itself, never from facts supplied alongside it. For
-example, a signed \$200 checkout paired with separate \$1 facts is rejected.
-The service builds checkouts with the official UCP models and verifies
-mandates with the AP2 SDK, but this binding rule is our own and does not
-establish conformance with either protocol.
-
-\paragraph{Spending allowances.}
-A trusted coordinator must atomically claim a task's spending allowance
-before any work starts. Retiring an allowance stops further use but does not
-free capacity that was claimed, because work may be in flight or funds already
-spent. For a \$500 trip, a claimed \$300 allowance therefore stays reserved
-after retirement, while an allowance that was never claimed is released. An allowance is a cap, not a money transfer; settlement and
-automatic reclamation of claimed capacity are not implemented.
-
-\paragraph{Ledger input validation.}
-The spending ledger, which reserves budget atomically for each payment
-attempt, rejects negative amounts, booleans, non-integers, and values
-outside SQLite's signed 64-bit range before any write; zero is accepted. Tests
-cover invalid budgets, capacity creation, identity reuse after rejection,
-restart, and integer boundaries. Validation applies to new writes only; rows
-already in a database are not checked or repaired.
-
-These modules are covered by the full test suite but not by the
-reproduction command of Appendix~\ref{app:artifact}.
-Their monetary rules and composed approval-to-dispatch behavior are not proved
-by the closure theorem.
 
 \end{document}

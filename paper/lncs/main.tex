@@ -157,7 +157,7 @@ irreversibly removed. A timeout, a halted agent, or a cancellation request
 alone is not discharge.
 
 \paragraph{Assumptions.}
-The service and the relevant provider contracts are trusted:
+The service and the relevant executor contracts are trusted:
 \begin{description}[style=sameline,leftmargin=1.2em]
 \item[A1 Request-only agents.] Agents cannot access the service's internals.
 \item[A2 Complete mediation.] Every effect-capable route in the epoch's scope
@@ -457,14 +457,15 @@ the stale rule, dropping its ticket check, serving a value older than the
 provider's state, or issuing a ticket ahead of the version each breaks a proof.
 
 \paragraph{Composition.} Theorem~\ref{thm:reconcile} discharges the reporting
-premise of Theorem~\ref{thm:closure}. Suppose a provider-contract run reaches a
-fenced state $s$, and each journaled payment $i$ has a reconciliation run whose
-final state has a terminal $g_i$ and no conflict. Suppose also that each such
-run tracks its payment: $p_i$ is paid exactly when $i$ has an effect, and
-terminal only when the provider has made $i$ terminal. Then reporting $i$ as
-paid exactly when $g_i$ is paid gives exact closure for every continuation of
-$s$: the remaining rights are discharged, and the effects are exactly the
-journaled payments reported paid. The tracking premise is the projection from
+premise of Theorem~\ref{thm:closure}. Let a provider-contract run reach a fenced
+state $s^*$ \emph{after} reconciliation, and let each journaled payment $i$ have
+a reconciliation run whose final state has a terminal $g_i$ and no conflict.
+Suppose each run tracks its payment at $s^*$: $p_i$ is paid exactly when
+$i\in E(s^*)$, and terminal only when $i$ is terminal in $s^*$. Then
+$J(s^*)\cap R(s^*)=\varnothing$, and reporting $i$ as paid exactly when $g_i$ is
+paid is truthful on $J(s^*)$, so Theorem~\ref{thm:closure} gives exact closure
+for every continuation of $s^*$. The cut is $s^*$, not the fence, at which
+rights may still be outstanding. The tracking premise is the projection from
 the implementation and is assumed; removing either half breaks the proof.
 Amounts are abstracted to the three states, and the Python code is not proved
 to implement the model; Sect.~\ref{sec:concurrent} checks recorded executions

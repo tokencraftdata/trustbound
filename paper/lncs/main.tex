@@ -25,32 +25,25 @@
 
 \begin{abstract}
 Stopping an autonomous agent does not stop the effects it has already set in
-motion. Commands it issued through a trusted intermediary may remain
-executable downstream, or their outcomes unknown, after the agent halts. We
-study when such an intermediary can account for every effect in an epoch and
-exclude further effects under earlier authority. We give a Lean model in which operations are
-recorded before they receive execution authority and both actions are
-serialized with an admission fence. We prove that fencing fixes a journal that
-covers every modeled effect and outstanding right; that discharging those
-rights prevents further effects; and that truthful outcomes for the recorded
-identities then give exact accounting. We instantiate the model for payments
-requested by AI agents, where an external provider executes irreversible
-effects that may be reported late. A provider-contract model, mapped to the
-admission model, makes created payment objects inert until registered. A
-reconciliation model proves that versioned read tickets let truthful but
-reordered provider reads be applied without false conflicts, while every
-genuine contradiction raises a conflict that blocks closure, and we prove in
-Lean that reconciled outcomes supply the truthful reports exact closure needs.
-Premise-removal mutations confirm that each key premise is needed. We connect
-the models to an executable payment service: six scenario histories, all 864
-generated schedules (17,496 transitions) and the concurrent read-ordering cases
-are checked against the models in Lean, and scripted clients and concurrent
-workers exercise its reconciliation. The concurrent experiments uncovered a
-conflict caused by reordered provider reads, which serializing retrieval with
-journal updates, and read tickets for unserialized or cached reads, remove in
-all tested cases. The result separates two
-obligations that are easily conflated in practice---preventing future effects
-and accounting for past ones---and states precisely which guarantees of the
+motion: commands it issued through a trusted intermediary may still execute
+downstream, or their outcomes may be unknown, after the agent halts. We study
+when such an intermediary can account for every effect in an epoch and exclude
+further effects under earlier authority. In a Lean model, operations are
+recorded before they receive execution authority, and both actions are
+serialized with an admission fence. We prove that fencing fixes a journal
+covering every effect and outstanding right, that discharging those rights
+prevents further effects, and that truthful outcomes then give exact
+accounting. We instantiate the model for payments requested by AI agents. A
+provider-contract model makes created payment objects inert until registered; a
+reconciliation model proves that versioned read tickets prevent false conflicts
+from reordered provider reads while genuine contradictions block closure; and a
+composition theorem connects reconciliation to exact closure. Premise-removal
+mutations confirm that each key premise is needed. Six scenario histories, all
+864 generated schedules and the concurrent read-ordering cases of an executable
+payment service are checked against the models in Lean; the concurrent
+experiments uncovered the reordered-read conflict that read tickets remove. The
+result separates two obligations that are easily conflated, preventing future
+effects and accounting for past ones, and states which guarantees of the
 trusted intermediary establish each.
 \keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Payments}
 \end{abstract}
@@ -156,24 +149,6 @@ produce an effect, because its effect has completed or its authority has been
 irreversibly removed. A timeout, a halted agent, or a cancellation request
 alone is not discharge.
 
-\begin{table}[t]
-\centering\small
-\caption{Model terms for an autonomous command interface and for payments.}
-\label{tab:autonomy}
-\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.2em}}X@{\hspace{1.2em}}X@{}}
-\toprule
-Model term & Autonomous system & Payment service \\
-\midrule
-Identity & Actuator command & Payment \\
-Right & Authority to run a command & Authority to capture \\
-Effect & Physical action performed & Captured payment \\
-Executor & Actuator or downstream controller & Payment provider \\
-Fence & Stop accepting new commands & Stop admitting payments \\
-Discharge & Command run or flushed for good & Terminal capture or cancellation \\
-Outcome & Confirmed execution state & Reconciled provider status \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \paragraph{Assumptions.}
 The service and the relevant executor contracts are trusted:
@@ -225,6 +200,25 @@ commands is the fence; stability needs the queued command run or flushed, and
 an exact account needs telemetry for each command, including the unacknowledged
 one.
 
+
+\begin{table}[t]
+\centering\small
+\caption{Model terms for an autonomous command interface and for payments.}
+\label{tab:autonomy}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.2em}}X@{\hspace{1.2em}}X@{}}
+\toprule
+Model term & Autonomous system & Payment service \\
+\midrule
+Identity & Actuator command & Payment \\
+Right & Authority to run a command & Authority to capture \\
+Effect & Physical action performed & Captured payment \\
+Executor & Actuator or downstream controller & Payment provider \\
+Fence & Stop accepting new commands & Stop admitting payments \\
+Discharge & Command run or flushed for good & Terminal capture or cancellation \\
+Outcome & Confirmed execution state & Reconciled provider status \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Admission Model and Closure Theorem}
 \label{sec:theorem}

@@ -26,6 +26,7 @@ SERVICE_TESTS = (
     "tests/test_generated_schedules.py",
     "tests/test_agent_behaviors.py", "tests/test_concurrent_clients.py",
     "tests/test_reconciliation_ordering.py", "tests/test_observation_freshness.py",
+    "tests/test_reconcile_traces.py",
 )
 
 
@@ -68,6 +69,8 @@ def job_commands(lean: Path, output: Path) -> dict[str, list[str]]:
                             str(output / "agent-behaviors.json")],
         "concurrent_clients": ["research/concurrent_clients/evaluate.py", "--output",
                                str(output / "concurrent-clients.json")],
+        "reconciliation_traces": ["research/concurrent_clients/check_reconcile_traces.py", "--lean", str(lean),
+                                  "--output", str(output / "reconciliation-traces.json")],
     }
 
 
@@ -102,6 +105,10 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
     schedules = json.loads((output / "generated-schedules.json").read_text())
     agents = json.loads((output / "agent-behaviors.json").read_text())
     concurrent = json.loads((output / "concurrent-clients.json").read_text())
+    reconciliation = json.loads((output / "reconciliation-traces.json").read_text())
+    if (reconciliation["checks_passed"] is not True or reconciliation["lean_certified_histories"] != 36
+            or reconciliation["stale_refusals"] != 12 or reconciliation["lean_invalid_controls_rejected"] != 1):
+        raise RuntimeError("incomplete reconciliation trace run")
     if concurrent["checks_passed"] is not True or concurrent["generated_cases"] != 96:
         raise RuntimeError("incomplete concurrent-worker run")
     if (schedules["checks_passed"] is not True or schedules["generated_cases"] != 864
@@ -132,6 +139,9 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
             "stale_observations_rejected",
             "conflict_free_concurrent_reconciliation", "max_capture_invocations_per_identity",
             "max_paid_effects_per_identity")},
+        "reconciliation_trace_results": {key: reconciliation[key] for key in (
+            "executed_cases", "projected_payment_histories", "projected_steps", "stale_refusals",
+            "lean_certified_histories", "lean_invalid_controls_rejected")},
         "core_results": {key: core[key] for key in (
             "exported_results_checked", "premise_removal_mutations_rejected", "baseline_records", "baseline_test_counts")},
         "trace_results": {key: traces[key] for key in (
@@ -181,7 +191,7 @@ def main():
     except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
     write_summary(output, report)
-    print(json.dumps({key: report.get(key) for key in ("checks_passed", "core_results", "service_test_counts", "trace_results", "generated_schedule_results", "agent_behavior_results", "concurrent_client_results", "error")}))
+    print(json.dumps({key: report.get(key) for key in ("checks_passed", "core_results", "service_test_counts", "trace_results", "generated_schedule_results", "agent_behavior_results", "concurrent_client_results", "reconciliation_trace_results", "error")}))
     raise SystemExit(0 if report["checks_passed"] else 1)
 
 

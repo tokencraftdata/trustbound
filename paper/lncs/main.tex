@@ -8,6 +8,12 @@
 \usepackage[hidelinks]{hyperref}
 \setlist{nosep,leftmargin=*}
 \newcommand{\code}[1]{\texttt{\small #1}}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
 \begin{document}
 \title{TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents}
 \titlerunning{TrustBound: Mechanized Payment-Epoch Completeness}
@@ -30,10 +36,12 @@ identities then give exact accounting. A provider-contract model, mapped to the
 admission model, makes created payment objects inert until registered. A
 reconciliation model proves that versioned read tickets let truthful but
 reordered provider reads be applied without false conflicts, while every
-genuine contradiction raises a conflict that blocks closure.
+genuine contradiction raises a conflict that blocks closure, and we prove in
+Lean that reconciled outcomes supply the truthful reports exact closure needs.
 Premise-removal mutations confirm that each key premise is needed. We connect
-the models to an executable service: six scenario histories and all 864
-generated schedules (17,496 transitions) are checked against the model in Lean, and bounded schedules, scripted clients and concurrent
+the models to an executable service: six scenario histories, all 864
+generated schedules (17,496 transitions) and the concurrent read-ordering cases
+are checked against the models in Lean, and scripted clients and concurrent
 workers exercise its reconciliation. The concurrent experiments uncovered a
 conflict caused by reordered provider reads, which serializing retrieval with
 journal updates, and read tickets for unserialized or cached reads, remove in
@@ -191,6 +199,12 @@ theorem below states that combination.
 The model has only identities, rights, effects and outcomes.
 Table~\ref{tab:autonomy} maps it to an autonomous system whose controller is
 halted while actuator commands it issued are still queued downstream.
+For example, a spacecraft's guidance software is halted after issuing three
+journaled thruster commands: one fired but its acknowledgement was lost, one is
+still queued in the propulsion controller, and one was flushed. Refusing new
+commands is the fence; stability needs the queued command run or flushed, and
+an exact account needs telemetry for each command, including the unacknowledged
+one.
 
 \begin{table}[t]
 \centering\small
@@ -351,13 +365,9 @@ added outside the transition relation without changing the journal; this
 violates A2, and no journal-based evidence can detect it.
 
 \paragraph{Transfer to implementations.}
-A generic result, \code{refinement\_transfers\_coverage}, states what an
-implementation must show to inherit coverage: every concrete action simulates
-zero or more model steps, every concrete effect and right is represented, the
-initial abstraction is initial, and the exported journal equals the abstract
-one. This bridge transfers membership coverage; transferring exact accounting
-additionally requires an outcome-preserving representation, which we leave to
-future work (Sect.~\ref{sec:limitations}).
+A generic result, \code{refinement\_transfers\_coverage}, transfers
+coverage to any implementation whose actions simulate model steps and whose
+effects, rights and exported journal are represented in the model.
 
 \section{Provider-Contract Model}
 \label{sec:mapping}
@@ -392,42 +402,71 @@ operation that can debit more than once needs a finer representation.
 
 \section{Reconciliation Model}
 \label{sec:reconcile}
-Theorem~\ref{thm:closure} assumes truthful reports. In the service, reports come from provider
-reads that several workers issue concurrently, and this is where our
-implementation failed (Sect.~\ref{sec:concurrent}). The reconciliation
+Theorem~\ref{thm:closure} assumes truthful reports. In the service, reports come
+from provider reads that several workers issue concurrently, and this is where
+our implementation failed (Sect.~\ref{sec:concurrent}). The reconciliation
 model%
-\footnote{\raggedright Defined in \code{Reconcile.lean} (323 lines).\par}
-covers one payment. The provider's state $p$ is \emph{pending} and changes at
-most once, to \emph{paid} or \emph{canceled}. The service keeps a recorded
-state $\rho$, a version $v$ that increases with every recorded change, and a
-conflict flag $c$. A worker takes a \emph{read ticket} (the current $v$); the
-provider later serves the read with its state at that moment; the row is
-applied afterwards. Reads may be delayed, reordered, overtaken or lost. A row
-$(t,r)$ is \emph{stale} if $t<v$, $r$ is pending and $\rho$ is terminal; it is
-refused without change. Otherwise, if $\rho$ is terminal and $r\neq\rho$, the
-service sets $c$; if $\rho$ is pending and $r\neq\rho$, it records $r$ and
-increments $v$.
+\footnote{\raggedright Defined in \code{Reconcile.lean} (323 lines); the
+composition below is in \code{Composition.lean}.\par}
+covers one payment, with state $(p,g,v,c,Q)$: the provider's state $p$, which is
+\emph{pending} and changes at most once, to \emph{paid} or \emph{canceled}; the
+gate's recorded state $g$; a version $v$ that increases with every recorded
+change; a conflict flag $c$; and a list $Q$ of reads in flight, each a ticket
+$t$ and a value $r$, once served. The initial state is
+$(\mathit{pending},\mathit{pending},0,\mathit{false},[\,])$.
+Table~\ref{tab:reconcile} lists the transitions. A row $(t,r)$ is
+\emph{stale} if $t<v$, $r$ is pending and $g$ is terminal. A cached row keeps the
+ticket of its original read; it never receives a new one. Every read in the
+model is truthful: serving records the provider's state at that moment.
+
+\begin{table}[t]
+\centering\small
+\caption{Reconciliation model transitions for one payment.}
+\label{tab:reconcile}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.5em}}l@{\hspace{1.5em}}X@{}}
+\toprule
+Action & Guard & State change \\
+\midrule
+Settle $r$ & $p$ pending, $r$ terminal & Set $p$ to $r$. \\
+Ticket & --- & Add $(v,\bot)$ to $Q$. \\
+Serve & $(t,\bot)\in Q$ & Replace it by $(t,p)$. \\
+Apply & $(t,r)\in Q$ & Remove it. If stale, nothing else. Else if $g$ terminal and $r\neq g$, set $c$. Else if $r\neq g$, set $g$ to $r$ and increment $v$. \\
+Lose & $q\in Q$ & Remove $q$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{theorem}[Reconciliation]
 \label{thm:reconcile}
-(i)~In every run in which each applied row was served after its ticket was
-taken, $c$ stays false, and a terminal $\rho$ equals $p$. (ii)~For any row,
-truthful or not, if $\rho$ is terminal, $r\neq\rho$ and the row is not stale,
-applying it sets $c$, and no later step, honest or forged, clears $c$, so the
-payment can never close. (iii)~If rows are applied without their tickets, some run
-whose rows are all truthful sets $c$.
+(i)~In every run from the initial state, $c$ stays false, and a terminal $g$
+equals $p$. (ii)~For any row, truthful or not, if $g$ is terminal, $r\neq g$
+and the row is not stale, applying it sets $c$, and no later step, honest or
+forged, clears $c$, so the payment can never close. (iii)~If rows are applied
+without their tickets, some run whose rows are all truthful sets $c$.
 \end{theorem}
 
-Part~(i) rests on the invariant that $\rho\preceq p$ ($\rho$ is an earlier or
-equal point of $p$'s history) and that every row in flight with ticket $t$ and value $r$
-satisfies $r\preceq p$ and, if $t=v$, $\rho\preceq r$. Recording a change
-increments $v$, which voids the second clause for older reads, exactly the case
-the stale rule refuses. Part~(iii) is the seven-step execution behind the false
-conflicts of Sect.~\ref{sec:concurrent}: a pending read is overtaken by a paid
-one. Removing the stale rule, dropping its ticket check, serving a value older
-than the provider's state, or issuing a ticket ahead of the version each breaks
-a proof. The model abstracts amounts to the three states, and the Python code
-is not proved to implement it; the concurrent experiments test that it does.
+Part~(i) rests on the invariant that $g\preceq p$ ($g$ is an earlier or equal
+point of $p$'s history) and that every served row $(t,r)$ in flight satisfies
+$r\preceq p$ and, if $t=v$, $g\preceq r$. Recording a change increments $v$,
+which voids the second clause for older reads, exactly the case the stale rule
+refuses. Part~(iii) is the seven-step execution behind the false conflicts of
+Sect.~\ref{sec:concurrent}: a pending read is overtaken by a paid one. Removing
+the stale rule, dropping its ticket check, serving a value older than the
+provider's state, or issuing a ticket ahead of the version each breaks a proof.
+
+\paragraph{Composition.} Theorem~\ref{thm:reconcile} discharges the reporting
+premise of Theorem~\ref{thm:closure}. Suppose a provider-contract run reaches a
+fenced state $s$, and each journaled payment $i$ has a reconciliation run whose
+final state has a terminal $g_i$ and no conflict. Suppose also that each such
+run tracks its payment: $p_i$ is paid exactly when $i$ has an effect, and
+terminal only when the provider has made $i$ terminal. Then reporting $i$ as
+paid exactly when $g_i$ is paid gives exact closure for every continuation of
+$s$: the remaining rights are discharged, and the effects are exactly the
+journaled payments reported paid. The tracking premise is the projection from
+the implementation and is assumed; removing either half breaks the proof.
+Amounts are abstracted to the three states, and the Python code is not proved
+to implement the model; Sect.~\ref{sec:concurrent} checks recorded executions
+against it.
 
 \section{Implementation}
 \label{sec:impl}
@@ -492,27 +531,28 @@ checks and should not be summed.}
 \toprule
 Check & Result \\
 \midrule
-Lean proofs (RQ1) & 21 exported results checked; 12 premise-removal mutations rejected. \\
+Lean proofs (RQ1) & 23 exported results checked; 14 premise-removal mutations rejected. \\
 Evidence-rule diagnostic (RQ2) & 2,048 records over 64 inputs per rule; 9 tests pass. \\
 Service histories (RQ3) & 6 scenarios (64 transitions) and 864 generated schedules (17,496 transitions) accepted by Lean; 2 invalid inputs rejected. \\
 Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
-Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts. \\
-Regression tests & 197 run by the reproduction command; 430 in the full suite, which also covers the broader prototype. \\
+Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts; 36 read-ordering histories accepted by Lean. \\
+Regression tests & 201 run by the reproduction command; 434 in the full suite, which also covers the broader prototype. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{RQ1: Formal Checks}
-All eight admission, six provider-contract and seven reconciliation results check in
+All eight admission, six provider-contract, seven reconciliation and two composition results check in
 Lean~4.19.0 using only the standard axioms \code{propext} and
 \code{Quot.sound}; no custom axioms or unfinished proofs are accepted. To test
-that the proofs genuinely depend on their premises, the checker removes twelve
+that the proofs genuinely depend on their premises, the checker removes fourteen
 of them in turn: record-before-grant, record/fence ordering, grant/fence
 ordering, delivery authorization, inert creation, registered dispatch, terminal
-dispatch exclusion, source discharge on cancellation, and the four
-reconciliation premises of Sect.~\ref{sec:reconcile}. All twelve altered proofs
-are rejected.
+dispatch exclusion, source discharge on cancellation, the four
+reconciliation premises and the two halves of the composition's tracking
+premise (Sect.~\ref{sec:reconcile}). All fourteen altered proofs are
+rejected.
 
 \subsection{RQ2: What Evidence Can Show}
 \label{sec:diagnostic}
@@ -684,7 +724,13 @@ invocation and one paid effect, and genuinely contradictory reports still raise
 conflicts. Tests reject five broken variants: repeated claims, premature
 closure, a missing journal entry, unserialized retrieval, and a gate that
 ignores tickets. Theorem~\ref{thm:reconcile} proves this rule correct in the
-model for every interleaving, not only the tested ones.
+model for every interleaving, not only the tested ones. To connect the two, the
+18 read-ordering cases also run with a recording gate, and each payment's
+ticket, read, settlement and application events are projected into the
+reconciliation model; the gate's verdict and record must match the model's
+after every application. Lean accepted all 36 payment histories (360 steps,
+including the 12 stale refusals) and rejects a read served with an outdated
+value.
 
 \section{Related Work}
 \label{sec:related}
@@ -720,8 +766,11 @@ detection~\cite{dijkstra1980} account for global state and outstanding work; our
 rights list abstracts that work. Atomic commit~\cite{gray2006} and
 sagas~\cite{sagas1987} coordinate or compensate partial execution;
 ARIES~\cite{aries1992} and RIFL~\cite{rifl2015} provide recovery and exactly-once
-retries. Our trace checks follow runtime verification, which checks observed
-executions against a formal specification~\cite{leucker2009}.
+retries. Our trace checks are offline runtime
+verification~\cite{leucker2009,bartocci2018}; monitors such as
+MonPoly check logs against first-order temporal properties~\cite{basin2015},
+whereas we check each trace as a Lean certificate against the models the
+theorems are about.
 IronFleet~\cite{ironfleet2015} and Verdi~\cite{verdi2015} verify
 distributed implementations end to end by refinement, a stronger guarantee than
 our trace-level checks.
@@ -749,17 +798,17 @@ terminate, in which case closure is correctly withheld.
 \paragraph{Implementation.} The Python service is not proved to refine the Lean
 models for all executions; in particular, the reconciliation rule is modeled
 for one payment with amounts abstracted, and the code is tested, not proved, to
-follow it. The Lean trace checks cover six scenarios and 864 one-payment
-schedules, not concurrent executions, and the projection and event capture are
-trusted. Schedules and concurrent cases are
+follow it. The Lean trace checks cover six scenarios, 864 one-payment
+schedules and the 18 read-ordering concurrent cases, not the other concurrent
+cases, and the projection and event capture are trusted. Schedules and concurrent cases are
 bounded and do not enumerate all interleavings. Observation ordering still
 trusts adapters to take a read ticket before issuing each read and to keep it
 with any cached copy, and assumes each provider read reflects every outcome
 completed before it was served; stale replicas inside the provider fall under
 A4. All experiments use a provider
-simulator. A preliminary run against Stripe's test mode
-(Appendix~\ref{sec:historical}) predates the service evaluated here and is
-reported only as an observation.
+simulator. A preliminary run against Stripe's test mode, documented in the
+repository, predates the service evaluated here and is not part of this
+evaluation.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -787,12 +836,6 @@ OpenAI ChatGPT and Codex, and Anthropic Claude, assisted with literature
 exploration, code development and manuscript editing. Reported results come
 from recorded tool executions; the authors take responsibility for the paper.
 
-\begingroup
-\small
-\raggedright
-\input{references}
-\endgroup
-
 \appendix
 \section{Artifact and Reproduction}
 \label{app:artifact}
@@ -814,28 +857,11 @@ no network access or provider credentials are needed. The repository's CI
 reruns this command on Ubuntu and macOS for every change, and
 \code{docs/REVIEWER\_GUIDE.md} explains every output.
 
-\section{Preliminary Stripe Test-Mode Observation}
-\label{sec:historical}
-Before building the service evaluated in Sect.~\ref{sec:eval}, we ran a
-prototype against Stripe's test mode. The run made nine requests, checked 21
-assertions, and captured 200 test cents. It exercised a lost reply, a database
-reopen, rejection of a duplicate request, and recovery by re-reading a known
-payment from the provider. The prototype differs from the evaluated service in
-ways that matter here. Its reconciliation used the same provider key as
-dispatch, and its reads were not serialized with journal updates
-(cf.\ Sect.~\ref{sec:concurrent}). In addition, the client process ran as
-the same operating-system user as the service and could read its key and
-journal. The run therefore does not satisfy the request-only boundary of A1 and
-does not establish complete admission coverage. It is evidence about the paths
-it exercised, not a validation of the provider-contract model or of A1--A5.
 
-A companion local simulation illustrates the limit identified in
-Sect.~\ref{sec:diagnostic}. In two runs, one of which adds a payment that
-bypasses the service, the service's reads of the payments it knows about are
-identical, although 200 synthetic cents are captured in one run and 300 in the
-other. The source and saved outputs of both observations are in the
-repository. Neither establishes production behavior or conformance with the
-Universal Commerce Protocol (UCP) or the Agent Payments Protocol
-(AP2).
+\begingroup
+\small
+\raggedright
+\input{references}
+\endgroup
 
 \end{document}

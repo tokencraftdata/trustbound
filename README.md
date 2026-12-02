@@ -52,7 +52,8 @@ provider-contract model, mapped to the admission model, keeps created payment
 objects inert until registered. A reconciliation model proves that versioned
 read tickets let truthful but reordered provider reads be applied without false
 conflicts, while any genuine contradiction raises a conflict that blocks
-closure. Twelve premise-removal mutations confirm that each key premise is
+closure, and a composition theorem shows that reconciled outcomes supply the
+truthful reports exact closure needs. Fourteen premise-removal mutations confirm that each key premise is
 needed, and counterexecutions show that neither a fence nor drainage alone
 suffices, and that reads applied without tickets raise false conflicts.
 
@@ -86,11 +87,11 @@ Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 
 | Check | Result |
 |---|---|
-| Lean core (`core/`) | 21 exported results, 12 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| Lean core (`core/`) | 23 exported results, 14 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | Service histories checked in Lean (`traces/`) | 6 histories, 64 transitions: 5 closed, 1 undrained, 2 invalid inputs rejected |
 | Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts; every history (17,496 transitions) also checked in Lean |
 | Scripted clients | 40 cases across five request-only policies |
-| Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts |
+| Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts; the 18 read-ordering cases (36 payment histories) also checked in Lean against the reconciliation model |
 
 GitHub Actions runs the same command on Ubuntu 24.04 and macOS 15 for every
 push, from a freshly extracted package. The [reviewer guide](docs/REVIEWER_GUIDE.md)
@@ -100,7 +101,7 @@ explains each output and its limits.
 
 | Path | Contents |
 |---|---|
-| [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage), `StripeGate.lean` (provider contract) and `Reconcile.lean` (read tickets and conflicts) are the paper's core; the other files are supporting models. |
+| [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage), `StripeGate.lean` (provider contract), `Reconcile.lean` (read tickets and conflicts) and `Composition.lean` (reconciliation feeding exact closure) are the paper's core; the other files are supporting models. |
 | [`src/trustbound/`](src/trustbound/) | The executable service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit), and the broader travel prototype. |
 | [`research/`](research/) | Experiments: service traces checked in Lean, scripted clients and concurrent workers, each with recorded results. |
 | [`scripts/`](scripts/) | Reproduction commands, the trace checker, and opt-in provider probes. |

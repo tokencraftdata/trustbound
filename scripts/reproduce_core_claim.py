@@ -22,6 +22,7 @@ import xml.etree.ElementTree as ET
 
 FILES = (
     "formal/Admission.lean", "formal/StripeGate.lean", "formal/Reconcile.lean",
+    "formal/Composition.lean",
     "formal/check_admission.py", "formal/check_stripe_gate.py", "formal/check_reconcile.py",
     "formal/lean-toolchain", "src/trustbound/__init__.py",
     "src/trustbound/closure_experiment.py", "tests/test_closure_experiment.py",
@@ -113,10 +114,10 @@ def main():
         result = json.loads((out / "baseline/closure_benchmark.json").read_text())
         assert len(admission["exported_theorems"]) == 8
         assert len(contract["exported_theorems"]) == 6
-        assert len(reconcile["exported_theorems"]) == 7
+        assert len(reconcile["exported_theorems"]) == 9
         mutations = [m for summary in (admission, contract, reconcile)
                      for m in summary["mutations"].values()]
-        assert len(mutations) == 12 and all(m["proof_rejected"] for m in mutations)
+        assert len(mutations) == 14 and all(m["proof_rejected"] for m in mutations)
         records = result["records"]
         assert len(records) == 2048
         # Recount all verdicts from saved records, independently of the summary.
@@ -141,7 +142,7 @@ def main():
         assert counts == {"tests": 9, "failures": 0, "errors": 0, "skipped": 0}, counts
         report.update({
             "checks_passed": True, "lean": admission["lean"],
-            "exported_results_checked": 21, "premise_removal_mutations_rejected": 12,
+            "exported_results_checked": 23, "premise_removal_mutations_rejected": 14,
             "baseline_test_counts": counts, "baseline_records": len(records),
             "same_public_evidence_groups_checked": len(records) // 4,
             "per_state_strong_baseline_tie": True, "saved_result_semantically_equal": True,

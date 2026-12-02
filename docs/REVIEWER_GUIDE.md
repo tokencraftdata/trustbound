@@ -2,8 +2,8 @@
 
 One command reproduces every result in the paper: the Lean core, the six
 service histories checked in Lean, 864 generated operation schedules (each also
-checked in Lean), 40
-scripted-client cases and 96 concurrent-worker cases. For the model and its
+checked in Lean), 40 scripted-client cases and 96 concurrent-worker cases (18 of
+them also checked in Lean). For the model and its
 assumptions, see [design, assumptions and limits](DESIGN.md).
 
 ## Setup and run
@@ -38,7 +38,7 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 
 | Output | Contents |
 |---|---|
-| `core/` | 21 exported Lean results, 12 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| `core/` | 23 exported Lean results, 14 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | `service-tests.xml` | At least 170 selected gate, interface, crash, observation, audit and packaging tests, all passing with no skips |
 | `traces/` | 6 executed histories, 64 projected transitions, 5 closed and 1 undrained final state; Lean certificates and logs, including 2 rejected invalid inputs |
 | `traces/projection-audit.json` | Each scenario's description, expected outcome and event mapping |
@@ -47,6 +47,7 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 | `generated-schedules.json` | 864 one-payment cases with replayable orders, fault modes and restart choices; all 864 projected histories (17,496 transitions) accepted by Lean, 2 invalid controls rejected |
 | `agent-behaviors.json` | 40 scripted-client cases |
 | `concurrent-clients.json` | 96 threaded-worker cases |
+| `reconciliation-traces.json` | The 18 read-ordering concurrent cases rerun with a recording gate; 36 payment histories (360 steps, 12 stale refusals) accepted by Lean against `Reconcile.lean`, 1 invalid control rejected |
 | `summary.json` | Tool versions, source hashes, test counts and command results |
 
 The 2,048 diagnostic records reuse 64 distinct public inputs per arm, and the
@@ -162,6 +163,23 @@ controlled races.
 ```sh
 .venv/bin/python research/concurrent_clients/evaluate.py \
   --output results/concurrent-clients.json
+```
+
+`research/concurrent_clients/check_reconcile_traces.py` reruns the 18
+read-ordering cases (serialized reconciliation races and ticketed or cached
+reads) with a recording gate. Each payment's ticket, provider read, settlement
+and row application events are projected into `formal/Reconcile.lean`; the
+gate's verdict (applied or stale) and recorded outcome must match the model
+after every application, and a read must carry the provider's state when it
+was served. Lean checks every step and instantiates the no-false-conflict
+theorem for each history: 36 histories, 360 steps, 12 stale refusals. A read
+served with an outdated value must be rejected. Event order comes from the
+harness's barriers and the projection is trusted.
+
+```sh
+.venv/bin/python research/concurrent_clients/check_reconcile_traces.py \
+  --lean /absolute/path/to/lean-4.19.0/bin/lean \
+  --output results/reconciliation-traces.json
 ```
 
 ## Optional: build a self-contained archive

@@ -1,5 +1,5 @@
 {
-  "started_at_utc": "2026-12-02T06:53:34.737444+00:00",
+  "started_at_utc": "2026-12-02T07:19:04.768047+00:00",
   "python_version": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
   "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
   "commands": {
@@ -60,14 +60,15 @@
     "formal/Admission.lean": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
     "formal/StripeGate.lean": "f6847101a28783749b4703e3c406b895b5db05fe2396f92ecec1fc89cb3fd5fb",
     "formal/Reconcile.lean": "64a9786283113f693eb9270ac4ded80ee289e49191c41848dde6ec918b8bd840",
+    "formal/Composition.lean": "507153d011590fbe710d805fb7948787e4b5b858ab51c5cb2fc81a17170fe1e5",
     "formal/check_admission.py": "e7299d3a00a721598ea424ab2b527a37928397a2f3ff8897100c75d0c50ac18f",
     "formal/check_stripe_gate.py": "d75df90c646cb13619ce31f7a43ae0bc5f460f8389502edc05ac3932d2fe33be",
-    "formal/check_reconcile.py": "237d11878f33cc2ed97b6a1c6221cc020243ead20f90d959643a2febc4b4a61b",
+    "formal/check_reconcile.py": "649b0fe2e5c7390f3d961ebd7e489d7ef1858320c4e768e1ea32968adeca75cd",
     "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
     "src/trustbound/__init__.py": "19940aa8912a955e87014463bf3c78bcef9ad9b39f4d79e9072b43617d1b03a1",
     "src/trustbound/closure_experiment.py": "f45ccc8ec512c7403ef3cd7b2aa0182b4a0cb9a23c70975dc8b4fdac3c8b8dd0",
     "tests/test_closure_experiment.py": "5067fd9cdb5f73b52d0b1493690e2006d008b6b41aa869aaa9173ba5d5e8c034"
   },
-  "runner_sha256": "4d3a90531db8275b182fca414951a5c415ffdb13a6cf5aaff555cdc56dc30d45",
+  "runner_sha256": "2966bb5365d73e8e01389f18a397afcabff6d2fdf5f51192488b7d9e00e28e70",
   "scope": "selected core only; existing local toolchains; no provider calls"
 }

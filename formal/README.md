@@ -2,10 +2,11 @@
 
 Lean 4.19.0 with its bundled Std library; Mathlib is not required.
 
-The paper core is `Admission.lean`, `StripeGate.lean` and `Reconcile.lean`,
-checked through `../scripts/reproduce_core_claim.py`. Its 21 exported results
-include invariants, counterexecution statements and a conditional refinement
-bridge. Twelve deliberate premise-removal mutations must fail to compile. Rejection demonstrates dependence
+The paper core is `Admission.lean`, `StripeGate.lean`, `Reconcile.lean` and
+`Composition.lean`, checked through `../scripts/reproduce_core_claim.py`. Its 23
+exported results include invariants, counterexecution statements, a conditional
+refinement bridge and the composition of reconciliation with exact closure.
+Fourteen deliberate premise-removal mutations must fail to compile. Rejection demonstrates dependence
 of the existing proof, not universal assumption minimality.
 
 | Source | Purpose | Scope |
@@ -13,6 +14,7 @@ of the existing proof, not universal assumption minimality.
 | Admission.lean | Fixed journal coverage, fenced drainage and exact identity closure | Empty initial epoch, guarded atomic transitions |
 | StripeGate.lean | Inert allocation and guarded activation contract | Model-to-model mapping, not Stripe implementation verification |
 | Reconcile.lean | Read tickets, stale refusal and sticky conflicts for one payment | Amounts abstracted; Python code tested, not proved, to follow it |
+| Composition.lean | Reconciled outcomes discharge the reporting premise of exact closure | Assumes each reconciliation run tracks its payment's provider state |
 | Closure.lean | Amount bounds and observation limits | Separate amount semantics, not composed with the executable gate |
 | Observers.lean | Conditional observer/coalition reasoning | Truthful coverage premises are external |
 | Dispatch.lean | Durable claim before invocation | Separate single-worker model, not exactly-once provider effects |

@@ -59,7 +59,13 @@ refused as stale, raises a conflict that no later step clears; and, as a
 counterexecution, that applying the same truthful reads without tickets raises
 a false conflict. Amounts are abstracted to pending, paid and canceled, and the
 Python `observe` and `reconcile` code is tested, not proved, to follow the
-model.
+model. [`Composition.lean`](../formal/Composition.lean) connects it to exact
+closure: after a fenced provider-contract run, if every journaled payment's
+reconciliation run ends terminal without conflict, and each run tracks its
+payment's provider-contract state (the projection premise, assumed), then
+reporting a payment as paid exactly when its recorded outcome is paid gives
+exact closure for every continuation. The 18 read-ordering concurrent cases are
+also projected into this model and checked in Lean.
 
 Closure needs all of the following (an AND, not a sequence):
 
@@ -70,7 +76,7 @@ Closure needs all of the following (an AND, not a sequence):
 3. Truthful outcomes and a faithful export identify the past effects.
 
 The first two give future stability; the third is also needed for exact
-accounting. Twelve premise-removal mutations show that particular changes break
+accounting. Fourteen premise-removal mutations show that particular changes break
 the supplied proofs; they do not prove the assumptions are minimal for a real
 provider.
 
@@ -148,9 +154,9 @@ test credentials and may create, capture, book or cancel test-account objects.
 
 - Production readiness, real-provider coverage, or that any provider satisfies A1–A5.
 - That the Python service refines the Lean models for all executions. The six
-  scenario histories and 864 schedules checked in Lean, 40 client cases and 96
-  concurrent cases are bounded checks; the projection and event capture are
-  trusted.
+  scenario histories, 864 schedules and 18 read-ordering concurrent cases
+  checked in Lean, 40 client cases and 96 concurrent cases are bounded checks;
+  the projection and event capture are trusted.
 - Eventual resolution. The undrained scenario shows a case that never closes.
 - Monetary totals, partial captures, refunds, multi-provider composition, legal
   finality or host isolation. Separate Lean models in `formal/` do not compose

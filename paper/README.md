@@ -10,7 +10,7 @@ Springer's LNCS format.
 | File | What it is |
 |---|---|
 | [lncs/](lncs/) | LaTeX source (LNCS format) |
-| [TrustBound_Draft.pdf](TrustBound_Draft.pdf) | Compiled paper, 17 pages including about 2.5 pages of references |
+| [TrustBound_Draft.pdf](TrustBound_Draft.pdf) | Compiled paper, 18 pages including about 2.5 pages of references |
 | [TrustBound_arXiv_Source.zip](TrustBound_arXiv_Source.zip) | arXiv upload: source, figures and `llncs.cls` |
 
 ## Build

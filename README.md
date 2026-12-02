@@ -49,9 +49,12 @@ In Lean 4, we prove that after fencing, all rights and effects stay within the
 fixed journal; that discharging those rights prevents further effects; and that
 truthful outcomes then give exact closure for every permitted continuation. A
 provider-contract model, mapped to the admission model, keeps created payment
-objects inert until registered. Eight premise-removal mutations confirm that each
-key premise is needed, and counterexecutions show that neither a fence nor
-drainage alone suffices.
+objects inert until registered. A reconciliation model proves that versioned
+read tickets let truthful but reordered provider reads be applied without false
+conflicts, while any genuine contradiction raises a conflict that blocks
+closure. Twelve premise-removal mutations confirm that each key premise is
+needed, and counterexecutions show that neither a fence nor drainage alone
+suffices, and that reads applied without tickets raise false conflicts.
 
 The results hold under five stated assumptions (A1–A5): request-only agents
 without host or credential access, mediation of every effect-capable route, a
@@ -83,7 +86,7 @@ Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 
 | Check | Result |
 |---|---|
-| Lean core (`core/`) | 14 exported results, 8 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| Lean core (`core/`) | 21 exported results, 12 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | Service histories checked in Lean (`traces/`) | 6 histories, 64 transitions: 5 closed, 1 undrained, 2 invalid inputs rejected |
 | Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts |
 | Scripted clients | 40 cases across five request-only policies |
@@ -97,7 +100,7 @@ explains each output and its limits.
 
 | Path | Contents |
 |---|---|
-| [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage) and `StripeGate.lean` (provider contract) are the paper's core; the other files are supporting models. |
+| [`formal/`](formal/README.md) | Lean models. `Admission.lean` (fencing, coverage, drainage), `StripeGate.lean` (provider contract) and `Reconcile.lean` (read tickets and conflicts) are the paper's core; the other files are supporting models. |
 | [`src/trustbound/`](src/trustbound/) | The executable service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit), and the broader travel prototype. |
 | [`research/`](research/) | Experiments: service traces checked in Lean, scripted clients and concurrent workers, each with recorded results. |
 | [`scripts/`](scripts/) | Reproduction commands, the trace checker, and opt-in provider probes. |

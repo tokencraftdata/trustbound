@@ -83,7 +83,8 @@ def test_audit_still_rejects_under_python_optimization():
 
 @pytest.mark.parametrize("checker", [
     "scripts/reproduce_core_claim.py", "formal/check_admission.py",
-    "formal/check_stripe_gate.py", "research/service_refinement/check_traces.py",
+    "formal/check_stripe_gate.py", "formal/check_reconcile.py",
+    "research/service_refinement/check_traces.py",
 ])
 def test_assertion_based_checkers_refuse_optimized_execution(checker):
     root = Path(__file__).resolve().parents[1]

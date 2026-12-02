@@ -37,7 +37,7 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 
 | Output | Contents |
 |---|---|
-| `core/` | 14 exported Lean results, 8 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| `core/` | 21 exported Lean results, 12 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | `service-tests.xml` | At least 170 selected gate, interface, crash, observation, audit and packaging tests, all passing with no skips |
 | `traces/` | 6 executed histories, 64 projected transitions, 5 closed and 1 undrained final state; Lean certificates and logs, including 2 rejected invalid inputs |
 | `traces/projection-audit.json` | Each scenario's description, expected outcome and event mapping |

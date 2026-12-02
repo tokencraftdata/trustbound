@@ -50,6 +50,17 @@ name refers to the motivating payment path; the model is not Stripe's
 implementation, and its one-effect-per-identity contract does not cover partial
 captures or descendant objects.
 
+[`Reconcile.lean`](../formal/Reconcile.lean) models how the service applies
+provider reads for one payment: read tickets, stale refusal and durable
+conflicts. It proves that truthful reads served after their tickets never raise
+a conflict under any interleaving, and that a recorded terminal outcome is the
+provider's; that any row contradicting a recorded terminal outcome, and not
+refused as stale, raises a conflict that no later step clears; and, as a
+counterexecution, that applying the same truthful reads without tickets raises
+a false conflict. Amounts are abstracted to pending, paid and canceled, and the
+Python `observe` and `reconcile` code is tested, not proved, to follow the
+model.
+
 Closure needs all of the following (an AND, not a sequence):
 
 ![Closure dependencies](diagrams/completeness.png)
@@ -59,7 +70,7 @@ Closure needs all of the following (an AND, not a sequence):
 3. Truthful outcomes and a faithful export identify the past effects.
 
 The first two give future stability; the third is also needed for exact
-accounting. Eight premise-removal mutations show that particular changes break
+accounting. Twelve premise-removal mutations show that particular changes break
 the supplied proofs; they do not prove the assumptions are minimal for a real
 provider.
 

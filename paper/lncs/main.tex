@@ -156,6 +156,25 @@ produce an effect, because its effect has completed or its authority has been
 irreversibly removed. A timeout, a halted agent, or a cancellation request
 alone is not discharge.
 
+\begin{table}[t]
+\centering\small
+\caption{Model terms for an autonomous command interface and for payments.}
+\label{tab:autonomy}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.2em}}X@{\hspace{1.2em}}X@{}}
+\toprule
+Model term & Autonomous system & Payment service \\
+\midrule
+Identity & Actuator command & Payment \\
+Right & Authority to run a command & Authority to capture \\
+Effect & Physical action performed & Captured payment \\
+Executor & Actuator or downstream controller & Payment provider \\
+Fence & Stop accepting new commands & Stop admitting payments \\
+Discharge & Command run or flushed for good & Terminal capture or cancellation \\
+Outcome & Confirmed execution state & Reconciled provider status \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \paragraph{Assumptions.}
 The service and the relevant executor contracts are trusted:
 \begin{description}[style=sameline,leftmargin=1.2em]
@@ -206,24 +225,6 @@ commands is the fence; stability needs the queued command run or flushed, and
 an exact account needs telemetry for each command, including the unacknowledged
 one.
 
-\begin{table}[t]
-\centering\small
-\caption{Model terms for an autonomous command interface and for payments.}
-\label{tab:autonomy}
-\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.2em}}X@{\hspace{1.2em}}X@{}}
-\toprule
-Model term & Autonomous system & Payment service \\
-\midrule
-Identity & Actuator command & Payment \\
-Right & Authority to run a command & Authority to capture \\
-Effect & Physical action performed & Captured payment \\
-Executor & Actuator or downstream controller & Payment provider \\
-Fence & Stop accepting new commands & Stop admitting payments \\
-Discharge & Command run or flushed for good & Terminal capture or cancellation \\
-Outcome & Confirmed execution state & Reconciled provider status \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \section{Admission Model and Closure Theorem}
 \label{sec:theorem}

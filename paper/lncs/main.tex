@@ -86,7 +86,10 @@ and granting are serialized with a fence that stops new admissions, fixing the
 journal's population. (3)~\emph{Discharge and report:} once no remaining right
 can produce an effect, truthful outcomes for the fixed journal give exact
 identity-level accounting. Neither a fence nor drainage alone suffices, and we
-exhibit both failures as checked counterexecutions.
+exhibit both failures as checked counterexecutions. Mechanization matters here because
+the informal argument is easy to get wrong: a fence is readily mistaken for
+closure, and a timeout or an empty queue for discharge. The proofs make each
+premise explicit, and premise-removal mutations confirm that each key premise is needed.
 
 \paragraph{Contributions.}
 \begin{enumerate}
@@ -250,7 +253,9 @@ Truthful reports then identify exactly the executed journal entries, giving
 \eqref{eq:exact}.
 \end{proof}
 
-The theorem is mechanized in Lean~4~\cite{lean42021} as four declarations.%
+The theorem is mechanized in Lean~4~\cite{lean42021} as four declarations,
+without Mathlib; the admission and provider-contract models are 243
+and 133 lines of Lean.%
 \footnote{\raggedright In \code{Admission.lean}: \code{fenced\_population\_immutable},
 \code{post\_fence\_coverage}, \code{drained\_fence\_effects\_stable}, and
 \code{reconciled\_fence\_complete}.\par}
@@ -627,6 +632,15 @@ executions against a formal specification~\cite{leucker2009}.
 IronFleet~\cite{ironfleet2015} and Verdi~\cite{verdi2015} verify
 distributed implementations end to end by refinement, a stronger guarantee than
 our trace-level checks.
+
+\paragraph{Specification and model checking.}
+Industrial teams specify distributed protocols in TLA+~\cite{lamport2002tla,newcombe2015}
+and in P~\cite{desai2013p}, and check them by exploring bounded state spaces.
+We chose an interactive prover because the closure theorem quantifies over every
+journal, population and future run, which bounded exploration cannot cover,
+and because the same Lean kernel checks the certificates generated from service
+traces. Our generated schedules play the role of bounded model checking for the
+one-payment service.
 
 \section{Limitations and Threats to Validity}
 \label{sec:limitations}

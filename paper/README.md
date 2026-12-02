@@ -1,6 +1,6 @@
 # TrustBound paper
 
-**TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents**
+**TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (A Payment Case Study)**
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi
 (Independent Researchers).
 

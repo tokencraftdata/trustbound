@@ -1,13 +1,14 @@
 # TrustBound
 
-**Mechanized completeness for payment epochs initiated by AI agents.**
+**Mechanized exact closure for the effects of halted autonomous agents, with payments as the case study.**
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.19551-b31b1b.svg)](https://arxiv.org/abs/2611.19551)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Stopping an autonomous agent does not stop the effects it has already set in
-motion. TrustBound asks what a trusted payment service must guarantee so that,
-for a fixed scope of payments called an **epoch**, it can show both that **no
+motion. TrustBound asks what a trusted service that mediates an agent's effects
+must guarantee, and studies it for payments: for a fixed scope of payments
+called an **epoch**, the service must be able to show both that **no
 further payment can happen** under authority granted earlier and **exactly which
 payments did happen**. The repository contains the Lean models and proofs, an
 executable Python service, the experiments reported in the paper, and the paper
@@ -146,14 +147,14 @@ Credentials and raw provider records are not included. See
 
 ## Paper and citation
 
-*TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents*,
+*TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (A Payment Case Study)*,
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi.
 [arXiv:2611.19551](https://arxiv.org/abs/2611.19551). The [paper guide](paper/README.md)
 covers the PDF, LaTeX source and build.
 
 ```bibtex
 @misc{nandi2026trustbound,
-  title         = {TrustBound: Mechanized Completeness for Payment Epochs Initiated by AI Agents},
+  title         = {TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (A Payment Case Study)},
   author        = {Nandi, Sandip and Bose, Aishwarya and Bose, Apurba and Bakshi, Soovadeep},
   year          = {2026},
   eprint        = {2611.19551},

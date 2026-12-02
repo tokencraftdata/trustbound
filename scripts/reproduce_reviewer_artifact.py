@@ -62,8 +62,8 @@ def job_commands(lean: Path, output: Path) -> dict[str, list[str]]:
         "reference_trace_audit": ["scripts/check_trace_evidence.py", "--traces",
                                   "research/service_refinement/evidence/traces.json", "--output",
                                   str(output / "reference-trace-audit.json")],
-        "generated_schedules": ["research/service_refinement/check_schedules.py", "--output",
-                                str(output / "generated-schedules.json")],
+        "generated_schedules": ["research/service_refinement/check_schedules.py", "--lean", str(lean),
+                                "--output", str(output / "generated-schedules.json")],
         "agent_behaviors": ["research/agent_behaviors/evaluate.py", "--output",
                             str(output / "agent-behaviors.json")],
         "concurrent_clients": ["research/concurrent_clients/evaluate.py", "--output",
@@ -104,7 +104,8 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
     concurrent = json.loads((output / "concurrent-clients.json").read_text())
     if concurrent["checks_passed"] is not True or concurrent["generated_cases"] != 96:
         raise RuntimeError("incomplete concurrent-worker run")
-    if schedules["checks_passed"] is not True or schedules["generated_cases"] != 864:
+    if (schedules["checks_passed"] is not True or schedules["generated_cases"] != 864
+            or schedules["lean_certified_cases"] != 864 or schedules["lean_invalid_controls_rejected"] != 2):
         raise RuntimeError("incomplete generated schedule run")
     if core["checks_passed"] is not True or traces["checks_passed"] is not True:
         raise RuntimeError("a component did not report successful checks")
@@ -121,7 +122,8 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
     return {
         "checks_passed": True, "service_test_counts": counts,
         "generated_schedule_results": {key: schedules[key] for key in (
-            "generated_cases", "resolved_cases", "unresolved_cases")},
+            "generated_cases", "resolved_cases", "unresolved_cases", "lean_certified_cases",
+            "lean_projected_transitions", "lean_invalid_controls_rejected")},
         "agent_behavior_results": {key: agents[key] for key in (
             "generated_cases", "resolved_after_agent", "resolved_after_operator",
             "pending_after_operator", "max_capture_invocations_per_case", "max_paid_effects_per_case")},
@@ -174,7 +176,7 @@ def main():
                PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONDONTWRITEBYTECODE="1")
     try:
         for name, arguments in job_commands(lean, output).items():
-            run_job(name, arguments, output, env, report["jobs"])
+            run_job(name, arguments, output, env, report["jobs"], timeout=1500)
         report.update(collect_results(output, ROOT, source_hashes))
     except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"

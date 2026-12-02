@@ -88,7 +88,7 @@ Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 |---|---|
 | Lean core (`core/`) | 21 exported results, 12 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | Service histories checked in Lean (`traces/`) | 6 histories, 64 transitions: 5 closed, 1 undrained, 2 invalid inputs rejected |
-| Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts |
+| Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts; every history (17,496 transitions) also checked in Lean |
 | Scripted clients | 40 cases across five request-only policies |
 | Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts |
 

@@ -1,7 +1,8 @@
 # Reviewer guide
 
 One command reproduces every result in the paper: the Lean core, the six
-service histories checked in Lean, 864 generated operation schedules, 40
+service histories checked in Lean, 864 generated operation schedules (each also
+checked in Lean), 40
 scripted-client cases and 96 concurrent-worker cases. For the model and its
 assumptions, see [design, assumptions and limits](DESIGN.md).
 
@@ -43,7 +44,7 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 | `traces/projection-audit.json` | Each scenario's description, expected outcome and event mapping |
 | `exported-trace-audit.json` | A separate audit of the trace JSON just written |
 | `reference-trace-audit.json` | An audit of the recorded traces in `research/service_refinement/evidence/` |
-| `generated-schedules.json` | 864 one-payment cases with replayable orders, fault modes and restart choices |
+| `generated-schedules.json` | 864 one-payment cases with replayable orders, fault modes and restart choices; all 864 projected histories (17,496 transitions) accepted by Lean, 2 invalid controls rejected |
 | `agent-behaviors.json` | 40 scripted-client cases |
 | `concurrent-clients.json` | 96 threaded-worker cases |
 | `summary.json` | Tool versions, source hashes, test counts and command results |
@@ -98,8 +99,16 @@ and failures report the order and prefix so the case can be replayed. Four
 deliberately broken gate variants (missing fence, repeated claim, premature
 closure, missing journal entry) must be caught.
 
+With `--lean`, which the reviewer command passes, every case is also projected
+into the provider-contract model after each action (the same projection as the
+service histories above) and checked in Lean: each transition must be a model
+step, the 768 resolved cases instantiate exact closure, and the 96 unresolved
+cases must still hold a right. Lean accepts all 864 histories (17,496
+transitions) and rejects two invalid controls. This takes about two minutes.
+
 ```sh
 .venv/bin/python research/service_refinement/check_schedules.py \
+  --lean /absolute/path/to/lean-4.19.0/bin/lean \
   --output results/generated-schedules.json
 ```
 

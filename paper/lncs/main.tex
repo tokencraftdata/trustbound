@@ -32,8 +32,8 @@ reconciliation model proves that versioned read tickets let truthful but
 reordered provider reads be applied without false conflicts, while every
 genuine contradiction raises a conflict that blocks closure.
 Premise-removal mutations confirm that each key premise is needed. We connect
-the models to an executable service: six service histories are checked against
-the model in Lean, and bounded schedules, scripted clients and concurrent
+the models to an executable service: six scenario histories and all 864
+generated schedules (17,496 transitions) are checked against the model in Lean, and bounded schedules, scripted clients and concurrent
 workers exercise its reconciliation. The concurrent experiments uncovered a
 conflict caused by reordered provider reads, which serializing retrieval with
 journal updates, and read tickets for unserialized or cached reads, remove in
@@ -494,11 +494,11 @@ Check & Result \\
 \midrule
 Lean proofs (RQ1) & 21 exported results checked; 12 premise-removal mutations rejected. \\
 Evidence-rule diagnostic (RQ2) & 2,048 records over 64 inputs per rule; 9 tests pass. \\
-Service histories (RQ3) & 6 histories, 64 transitions accepted by Lean; 5 closed, 1 undrained; 2 invalid inputs rejected. \\
+Service histories (RQ3) & 6 scenarios (64 transitions) and 864 generated schedules (17,496 transitions) accepted by Lean; 2 invalid inputs rejected. \\
 Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
 Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts. \\
-Regression tests & 189 run by the reproduction command; 422 in the full suite, which also covers the broader prototype. \\
+Regression tests & 197 run by the reproduction command; 430 in the full suite, which also covers the broader prototype. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -544,6 +544,15 @@ closure theorem's premises; the abandoned claim correctly remains undrained.
 Two deliberately inconsistent inputs, a payment without a grant and a payment
 after terminal cancellation, are rejected.
 
+The same projection runs on every generated schedule of
+Sect.~\ref{sec:schedules}. After each action, including every reopening, the
+checker derives the model state from the committed gate and simulator rows and
+requires a unique model step to explain the change. Lean accepted all 864
+histories, 17,496 transitions in total: in the 768 resolved cases it
+instantiates the exact-closure theorem for every continuation, and in the 96
+unresolved ones it confirms that a right remains. The run takes about two
+minutes and also rejects the two inconsistent inputs.
+
 \begin{table}[t]
 \centering\small
 \caption{Six executed service histories; all outcomes matched expectations.}
@@ -565,6 +574,7 @@ Late capture after cancellation & Claim refused after observed cancellation; no 
 \subsection{RQ4: Client Behavior and Concurrency}
 \label{sec:concurrent}
 \paragraph{Generated schedules.}
+\label{sec:schedules}
 Starting from one registered, confirmed manual-capture payment, a Python
 checker enumerates the 24 orders of grant, fence, dispatch and observation and
 the 120 orders with cancellation added. Each order runs with a normal reply, a
@@ -739,8 +749,9 @@ terminate, in which case closure is correctly withheld.
 \paragraph{Implementation.} The Python service is not proved to refine the Lean
 models for all executions; in particular, the reconciliation rule is modeled
 for one payment with amounts abstracted, and the code is tested, not proved, to
-follow it. The trace checks cover six histories, and the
-projection and event capture are trusted. Schedules and concurrent cases are
+follow it. The Lean trace checks cover six scenarios and 864 one-payment
+schedules, not concurrent executions, and the projection and event capture are
+trusted. Schedules and concurrent cases are
 bounded and do not enumerate all interleavings. Observation ordering still
 trusts adapters to take a read ticket before issuing each read and to keep it
 with any cached copy, and assumes each provider read reflects every outcome

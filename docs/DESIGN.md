@@ -148,8 +148,9 @@ test credentials and may create, capture, book or cancel test-account objects.
 
 - Production readiness, real-provider coverage, or that any provider satisfies A1–A5.
 - That the Python service refines the Lean models for all executions. The six
-  Lean-checked histories, 864 schedules, 40 client cases and 96 concurrent cases
-  are bounded checks; the projection and event capture are trusted.
+  scenario histories and 864 schedules checked in Lean, 40 client cases and 96
+  concurrent cases are bounded checks; the projection and event capture are
+  trusted.
 - Eventual resolution. The undrained scenario shows a case that never closes.
 - Monetary totals, partial captures, refunds, multi-provider composition, legal
   finality or host isolation. Separate Lean models in `formal/` do not compose

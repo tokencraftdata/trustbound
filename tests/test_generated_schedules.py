@@ -1,7 +1,8 @@
 """Check oracle sensitivity, including implementations that violate the contract."""
 import pytest
 
-from research.service_refinement.check_schedules import FAULTS, cases, run_case
+from research.service_refinement.check_schedules import (
+    FAULTS, Projection, case_certificate, cases, model_step, run_case)
 from trustbound.stripe_gate import StripeGate
 
 
@@ -12,6 +13,30 @@ def test_representative_schedules(tmp_path, fault, restart, cancel):
     order = ("grant", "fence", "dispatch", "observe") + (("cancel",) if cancel else ())
     result = run_case(tmp_path, order, fault, restart)
     assert result["resolved"] == (cancel or fault != "abandoned_claim")
+
+
+@pytest.mark.parametrize("fault", FAULTS)
+@pytest.mark.parametrize("cancel", [False, True])
+def test_projection_explains_every_action_with_one_model_step(tmp_path, fault, cancel):
+    order = ("fence", "grant", "dispatch", "observe") + (("cancel",) if cancel else ())
+    projection = Projection()
+    result = run_case(tmp_path, order, fault, True, projection=projection)
+    kinds = [step["model_step"] for step in projection.steps]
+    assert kinds[:3] == ["allocate", "register", "dispatch"]
+    assert kinds.count("fence") == 1 and kinds.count("dispatch") == 1
+    assert ("paid" in kinds) == (projection.states[-1]["effects"] == [1])
+    assert not projection.states[-1]["rights"] == result["resolved"]
+    text = case_certificate("case", projection, result["resolved"])
+    assert ("checked_exact" in text) == result["resolved"]
+    assert text.count("theorem step") == len(projection.steps)
+
+
+def test_projection_rejects_unexplained_changes():
+    before = {"objects": [1], "journal": [1], "issued": [], "rights": [], "effects": [],
+              "closed": False, "terminal": []}
+    after = dict(before, issued=[1], rights=[1], closed=True)  # two steps at once
+    with pytest.raises(ValueError, match="unprojectable_transition"):
+        model_step(before, after)
 
 
 def test_schedule_space_is_deterministic_and_complete_for_declared_bound():

@@ -1,0 +1,49 @@
+{
+  "checked_at_utc": "2026-12-02T07:19:09.391083+00:00",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "sources_sha256": {
+    "Reconcile.lean": "64a9786283113f693eb9270ac4ded80ee289e49191c41848dde6ec918b8bd840",
+    "Composition.lean": "507153d011590fbe710d805fb7948787e4b5b858ab51c5cb2fc81a17170fe1e5",
+    "check_reconcile.py": "649b0fe2e5c7390f3d961ebd7e489d7ef1858320c4e768e1ea32968adeca75cd"
+  },
+  "check_exit_code": 0,
+  "exported_theorems": [
+    "truthful_reads_no_conflict",
+    "recorded_terminal_truthful",
+    "contradiction_raises_conflict",
+    "stale_refused",
+    "conflict_sticky",
+    "conflict_blocks_closure",
+    "ticketless_false_conflict",
+    "reconciled_reports_truthful",
+    "reconciled_payments_close"
+  ],
+  "mutations": {
+    "no_stale_refusal": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "stale_without_ticket": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "untruthful_serve": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "ticket_ahead_of_version": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "uncoupled_effects": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "uncoupled_terminal": {
+      "proof_rejected": true,
+      "exit_code": 1
+    }
+  },
+  "service_implementation_verified": false,
+  "scope": "one payment per reconciliation model; amounts abstracted to pending, paid and canceled; truthful reads served after their tickets; composition with exact closure assumes each model tracks its payment's provider-contract state; the Python observe/reconcile code is not proved to refine these models"
+}

@@ -1,0 +1,37 @@
+ticket_ahead_of_version.lean:147:13: error: application type mismatch
+  And.intro (Nat.le_refl ?m.6922)
+argument
+  Nat.le_refl ?m.6922
+has type
+  ?m.6922 ≤ ?m.6922 : Prop
+but is expected to have type
+  { ticket := s.version + 1, value := none }.ticket ≤
+    { prov := s.prov, recorded := s.recorded, version := s.version, conflict := s.conflict,
+        reads := { ticket := s.version + 1, value := none } :: s.reads }.version : Prop
+ticket_ahead_of_version.lean:313:46: error: application type mismatch
+  TicketlessStep.honest (Step.ticket init)
+argument
+  Step.ticket init
+has type
+  Step init
+    { prov := init.prov, recorded := init.recorded, version := init.version, conflict := init.conflict,
+      reads := { ticket := init.version + 1, value := none } :: init.reads } : Prop
+but is expected to have type
+  Step init s1 : Prop
+ticket_ahead_of_version.lean:316:34: error: application type mismatch
+  TicketlessStep.honest (Step.ticket s3)
+argument
+  Step.ticket s3
+has type
+  Step s3
+    { prov := s3.prov, recorded := s3.recorded, version := s3.version, conflict := s3.conflict,
+      reads := { ticket := s3.version + 1, value := none } :: s3.reads } : Prop
+but is expected to have type
+  Step s3 s4 : Prop
+'TrustBoundReconcile.truthful_reads_no_conflict' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.recorded_terminal_truthful' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.contradiction_raises_conflict' does not depend on any axioms
+'TrustBoundReconcile.stale_refused' does not depend on any axioms
+'TrustBoundReconcile.conflict_sticky' does not depend on any axioms
+'TrustBoundReconcile.conflict_blocks_closure' depends on axioms: [propext]
+'TrustBoundReconcile.ticketless_false_conflict' depends on axioms: [sorryAx]

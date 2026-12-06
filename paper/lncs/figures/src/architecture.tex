@@ -1,0 +1,47 @@
+\documentclass[border=2pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}[node distance=4mm]
+  % Trusted service column
+  \node[box, minimum width=42mm, minimum height=10mm] (adm)
+    {\head{Admission and fence}\\\sub{record before granting authority}};
+  \node[box, minimum width=42mm, minimum height=10mm, below=of adm] (jnl)
+    {\head{Durable journal and dispatch}\\\sub{claim before send}};
+  \node[box, minimum width=42mm, minimum height=10mm, below=of jnl] (rec)
+    {\head{Outcome reconciliation}\\\sub{unknown outcomes stay unresolved}};
+  \coordinate (svctop) at ($(adm.north)+(0,5mm)$);
+  \begin{scope}[on background layer]
+    \node[draw=tbline, fill=tbouter, rounded corners=3pt, line width=0.8pt,
+          inner xsep=3.5mm, inner ysep=2.5mm,
+          fit=(svctop)(adm)(jnl)(rec)] (svc) {};
+  \end{scope}
+  \node[font=\footnotesize\bfseries, text=tbline, anchor=north, yshift=-1.2mm] at (svc.north)
+    {Trusted service\enspace{\normalfont\itshape\scriptsize A2, A3}};
+  \draw[flow] (adm) -- (jnl);
+  \draw[flow] (jnl) -- (rec);
+
+  % Agents
+  \node[box, minimum width=22mm, anchor=east] (flight) at ($(svc.west |- adm)+(-8mm,4.5mm)$)
+    {\head{Agent}};
+  \node[box, minimum width=22mm, below=2.5mm of flight] (hotel)
+    {\head{Agent}};
+  \coordinate (merge) at ($(svc.west |- adm)+(-4mm,0)$);
+  \draw[draw=tbline, line width=0.7pt, rounded corners=2pt] (flight.east) -| (merge);
+  \draw[draw=tbline, line width=0.7pt, rounded corners=2pt] (hotel.east) -| (merge);
+  \draw[flow] (merge) -- (adm.west);
+  \node[lbl, align=center, below=1.5mm of hotel]
+    {requests only (A1):\\ no access to keys,\\ host or journal};
+
+  % Provider
+  \coordinate (provanchor) at ($(svc.east |- jnl)!0.5!(svc.east |- rec)+(15mm,0)$);
+  \node[box, minimum width=22mm, minimum height=24mm, anchor=west] (prov) at (provanchor)
+    {\head{Executor}\\\sub{performs effects,}\\\sub{reports outcomes}\\\sub{(e.g., payment}\\\sub{provider)}\\[1pt]{\scriptsize\itshape\color{tbline}A4}};
+  \draw[flow] (jnl.east) -- node[lbl, above, pos=0.68] {dispatch} (jnl.east -| prov.west);
+  \draw[flow] (rec.east -| prov.west) -- node[lbl, above, pos=0.32] {outcomes} (rec.east);
+
+  % Auditor
+  \node[goal, minimum width=42mm, below=7mm of svc.south, anchor=north] (aud)
+    {\head{Auditor}\quad{\scriptsize\itshape\color{tbgoodline}A5}\\\sub{reads a faithful export of the journal}};
+  \draw[flow] (rec.south) -- node[lbl, right] {export} (aud.north);
+\end{tikzpicture}
+\end{document}

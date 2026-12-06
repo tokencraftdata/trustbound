@@ -1,0 +1,67 @@
+{
+  "checked_at_utc": "2026-12-02T07:19:06.999490+00:00",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "source_sha256": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
+  "checker_sha256": "e7299d3a00a721598ea424ab2b527a37928397a2f3ff8897100c75d0c50ac18f",
+  "check_exit_code": 0,
+  "exported_theorems": [
+    "reachable_coverage",
+    "fenced_population_immutable",
+    "post_fence_coverage",
+    "drained_fence_effects_stable",
+    "reconciled_fence_complete",
+    "fence_without_drain",
+    "bypass_breaks_coverage",
+    "refinement_transfers_coverage"
+  ],
+  "axioms_by_theorem": {
+    "reachable_coverage": [
+      "propext",
+      "Quot.sound"
+    ],
+    "fenced_population_immutable": [
+      "propext"
+    ],
+    "post_fence_coverage": [
+      "propext",
+      "Quot.sound"
+    ],
+    "drained_fence_effects_stable": [
+      "propext"
+    ],
+    "reconciled_fence_complete": [
+      "propext",
+      "Quot.sound"
+    ],
+    "fence_without_drain": [
+      "propext"
+    ],
+    "bypass_breaks_coverage": [
+      "propext"
+    ],
+    "refinement_transfers_coverage": [
+      "propext",
+      "Quot.sound"
+    ]
+  },
+  "mutations": {
+    "grant_without_record": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "record_after_fence": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "grant_after_fence": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "deliver_without_right": {
+      "proof_rejected": true,
+      "exit_code": 1
+    }
+  },
+  "scope": "one path/epoch; conditional identity coverage and drain stability; no provider or Python refinement, monetary accounting, cryptography or liveness",
+  "api_calls_this_check": 0
+}

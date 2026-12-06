@@ -1,0 +1,153 @@
+{
+  "started_at_utc": "2026-12-02T07:19:04.768047+00:00",
+  "finished_at_utc": "2026-12-02T07:19:09.398299+00:00",
+  "jobs": {
+    "admission": {
+      "exit_code": 0,
+      "seconds": 2.236853530000019
+    },
+    "provider_contract": {
+      "exit_code": 0,
+      "seconds": 1.9070532629999661
+    },
+    "reconciliation": {
+      "exit_code": 0,
+      "seconds": 4.6267552850000015
+    },
+    "baseline": {
+      "exit_code": 0,
+      "seconds": 0.07267995999995946
+    },
+    "baseline_tests": {
+      "exit_code": 0,
+      "seconds": 0.31540674699999727
+    }
+  },
+  "sources_sha256": {
+    "formal/Admission.lean": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
+    "formal/StripeGate.lean": "f6847101a28783749b4703e3c406b895b5db05fe2396f92ecec1fc89cb3fd5fb",
+    "formal/Reconcile.lean": "64a9786283113f693eb9270ac4ded80ee289e49191c41848dde6ec918b8bd840",
+    "formal/Composition.lean": "507153d011590fbe710d805fb7948787e4b5b858ab51c5cb2fc81a17170fe1e5",
+    "formal/check_admission.py": "e7299d3a00a721598ea424ab2b527a37928397a2f3ff8897100c75d0c50ac18f",
+    "formal/check_stripe_gate.py": "d75df90c646cb13619ce31f7a43ae0bc5f460f8389502edc05ac3932d2fe33be",
+    "formal/check_reconcile.py": "649b0fe2e5c7390f3d961ebd7e489d7ef1858320c4e768e1ea32968adeca75cd",
+    "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+    "src/trustbound/__init__.py": "19940aa8912a955e87014463bf3c78bcef9ad9b39f4d79e9072b43617d1b03a1",
+    "src/trustbound/closure_experiment.py": "f45ccc8ec512c7403ef3cd7b2aa0182b4a0cb9a23c70975dc8b4fdac3c8b8dd0",
+    "tests/test_closure_experiment.py": "5067fd9cdb5f73b52d0b1493690e2006d008b6b41aa869aaa9173ba5d5e8c034"
+  },
+  "snapshot_matches_current_sources": true,
+  "checks_passed": true,
+  "provider_requests": 0,
+  "new_theorems": 0,
+  "full_regression_suite_run": false,
+  "new_dependencies_installed": false,
+  "limitations": "Conditional models and finite synthetic baseline; no provider/source refinement or novelty result. Existing Python and Lean environments reused.",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "exported_results_checked": 23,
+  "premise_removal_mutations_rejected": 14,
+  "baseline_test_counts": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "baseline_records": 2048,
+  "same_public_evidence_groups_checked": 512,
+  "per_state_strong_baseline_tie": true,
+  "saved_result_semantically_equal": true,
+  "baseline_summary": {
+    "signed_closure": {
+      "assumptions_hold": {
+        "traces": 256,
+        "coverage_accepted": 256,
+        "exact_accepted": 144,
+        "false_coverage": 240,
+        "false_exact": 140
+      },
+      "bypass_violation": {
+        "traces": 256,
+        "coverage_accepted": 256,
+        "exact_accepted": 144,
+        "false_coverage": 256,
+        "false_exact": 144
+      }
+    },
+    "witnessed_log": {
+      "assumptions_hold": {
+        "traces": 256,
+        "coverage_accepted": 256,
+        "exact_accepted": 144,
+        "false_coverage": 240,
+        "false_exact": 140
+      },
+      "bypass_violation": {
+        "traces": 256,
+        "coverage_accepted": 256,
+        "exact_accepted": 144,
+        "false_coverage": 256,
+        "false_exact": 144
+      }
+    },
+    "fenced_reconciliation": {
+      "assumptions_hold": {
+        "traces": 256,
+        "coverage_accepted": 16,
+        "exact_accepted": 4,
+        "false_coverage": 0,
+        "false_exact": 0
+      },
+      "bypass_violation": {
+        "traces": 256,
+        "coverage_accepted": 16,
+        "exact_accepted": 4,
+        "false_coverage": 16,
+        "false_exact": 4
+      }
+    },
+    "conventional_reconciliation": {
+      "assumptions_hold": {
+        "traces": 256,
+        "coverage_accepted": 16,
+        "exact_accepted": 4,
+        "false_coverage": 0,
+        "false_exact": 0
+      },
+      "bypass_violation": {
+        "traces": 256,
+        "coverage_accepted": 16,
+        "exact_accepted": 4,
+        "false_coverage": 16,
+        "false_exact": 4
+      }
+    }
+  },
+  "baseline_sha256": "2d237750d0339fdbc0bfb703e81424c56d446322701a9f46ec7a6cda34f134bc",
+  "saved_baseline_sha256": "2d237750d0339fdbc0bfb703e81424c56d446322701a9f46ec7a6cda34f134bc",
+  "logs_sha256": {
+    "reconciliation.log": "171b63e416c972681e4b860072daef9033c0e0e3a494d1285a542dd72595b226",
+    "baseline.log": "035401b641beff5b31cedc3bdfa984ec574e3d9fb6e9dafedf93985205bb73b9",
+    "admission.log": "bf0646db99777e5fe884813bad76582776cdf379e072624ac61d4c19e5c0e7c4",
+    "baseline_tests.log": "b9e3ed3fbc1aea774b1124381f493c6bf92d988825e0a74ad5098f3203f387ed",
+    "provider_contract.log": "9b161a77bf2885f639c092ad726c907577f29cfd416e7834ff37efc4b57d8f69",
+    "reconciliation/untruthful_serve.log": "46f5aa0545b26e75ffdd74028796e38d64395ea51d116bab94b682290c4ff410",
+    "reconciliation/ticket_ahead_of_version.log": "1758d0c257368185688ae0f65c45f6eb546d32462edd945dec2f4bba25fcd097",
+    "reconciliation/stale_without_ticket.log": "56d231d36445132476f5bb028e00c4ea6f51291b20ccccf1f7d864c3ddf4bfa2",
+    "reconciliation/uncoupled_effects.log": "47fd5f07e7db97714b81949f52e0b58488aa4096031c09d59cb090cc82424100",
+    "reconciliation/reconcile-check.log": "547a1ee53d57dea96802754a36a9e2e7091c72951171074b4845dffd45f76412",
+    "reconciliation/uncoupled_terminal.log": "925e8ed69a7c8bff4f5493abf3672a2fea2b5cf9d0cb3cdf2d24dd85081c5ffc",
+    "reconciliation/no_stale_refusal.log": "f54d9784b79b61c0f9e05b3cfddbf914c757bc06cdde41d2ce6d7a05b752ec3c",
+    "reconciliation/composition-check.log": "96e2bd68f02591c9b81cb4f890caa8125f0abcd3b658fbfe2bc011733b48af35",
+    "provider_contract/unregistered_dispatch.log": "70d4fde28560cdaaa5ba4d7d3a782ca1a4d75559e7c1346703b9e2bc96796a4a",
+    "provider_contract/cancel_without_source_discharge.log": "ad110157f6d330a36dddf78e9232178f673993e8f5b7464785b58b6b5c988876",
+    "provider_contract/dispatch_after_terminal.log": "a9ceff7472d13804bb3906960139f2e2f444a3ff3235c264de8aa10d6efa205c",
+    "provider_contract/admission-dependency.log": "927dbb37ef148b44408a439e4b7cb2a8d741c7ef8a046457be7eb4b1e365233c",
+    "provider_contract/effectful_unknown_creation.log": "c2969e470760d2ca83ccc0146783334f86d81750b0c2f76443ea368a271aa00d",
+    "provider_contract/stripe-gate-check.log": "edaf5bd759c155a13980c4e58bdd83f335a04cb6e164e924729a815fd2cf9564",
+    "admission/grant_after_fence.log": "84c1a9ada608c86095139ec9e6a8819d93d7007b30fbe9152c4d6cef5c8ee54a",
+    "admission/record_after_fence.log": "5d7d93501c1d584af46d37ff2b2bd61524e1a0e832bb06c67a5dd2a3a40ef811",
+    "admission/deliver_without_right.log": "5353d247505e4590b61ba0d346b378891e79fe1f10dfb5599a7b76fc33edea65",
+    "admission/grant_without_record.log": "42cb3e2cf50d4582fd8f339cb4c7779cb63b490d5f7da1c094e2b07873affe41",
+    "admission/admission-check.log": "927dbb37ef148b44408a439e4b7cb2a8d741c7ef8a046457be7eb4b1e365233c"
+  }
+}

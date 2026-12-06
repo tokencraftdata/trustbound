@@ -70,17 +70,29 @@ for all executions. See [design, assumptions and limits](docs/DESIGN.md).
 
 ## Reproduce the results
 
-You need Linux or macOS, **Python 3.11+** and **Lean 4.19.0** (installed
-separately; Mathlib is not needed). No provider account, SDK, Docker or network
-access is needed after installing the pinned Python dependencies.
+You need Linux or macOS, **Python 3.11+** and **Lean 4.19.0** (Mathlib is not
+needed). No provider account, SDK, Docker or network access is needed after
+installing Lean and the pinned Python dependencies. Install Lean with
+[elan](https://github.com/leanprover/elan) (skip the first two lines if elan is
+already installed):
+
+```sh
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+source "$HOME/.elan/env"
+elan toolchain install leanprover/lean4:v4.19.0
+```
+
+Then run:
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-reviewer.txt
-.venv/bin/python scripts/reproduce_reviewer_artifact.py \
-  --lean /absolute/path/to/lean-4.19.0/bin/lean \
-  --output results/my-run
+.venv/bin/python scripts/reproduce_reviewer_artifact.py --output results/my-run
 ```
+
+The script finds Lean 4.19.0 through elan or `PATH` and prints what it tried if
+it cannot; pass `--lean /path/to/bin/lean` to choose a binary yourself (see the
+[reviewer guide](docs/REVIEWER_GUIDE.md#setup-and-run)).
 
 Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 `-O`. A successful run exits with status 0, writes `checks_passed: true` to

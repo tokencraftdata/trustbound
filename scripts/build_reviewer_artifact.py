@@ -19,7 +19,7 @@ FILES = (
     "src/trustbound/__init__.py", "src/trustbound/closure_experiment.py",
     "src/trustbound/stripe_gate.py", "src/trustbound/credential_service.py",
     "src/trustbound/trace_evidence.py",
-    "scripts/reproduce_core_claim.py", "scripts/reproduce_reviewer_artifact.py",
+    "scripts/reproduce_core_claim.py", "scripts/reproduce_reviewer_artifact.py", "scripts/find_lean.py",
     "scripts/build_reviewer_artifact.py", "scripts/check_trace_evidence.py",
     "research/service_refinement/check_traces.py",
     "research/support.py", "research/service_refinement/check_schedules.py", "tests/test_generated_schedules.py",
@@ -44,11 +44,12 @@ results, scenario descriptions, and the limits of the evidence.
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-reviewer.txt
-.venv/bin/python scripts/reproduce_reviewer_artifact.py \\
-  --lean /absolute/path/to/lean-4.19.0/bin/lean --output results/reviewer-run
+.venv/bin/python scripts/reproduce_reviewer_artifact.py --output results/reviewer-run
 ```
 
-Use a new output directory. Lean 4.19.0 must be installed separately.
+Use a new output directory. Lean 4.19.0 must be installed separately (for
+example `elan toolchain install leanprover/lean4:v4.19.0`); the command finds it
+through elan or PATH, or takes `--lean /path/to/bin/lean`.
 No provider credentials, SDKs, real payments, or network are needed after setup.
 The code and documentation are released under the MIT license (see LICENSE).
 This package does not imply a DOI or independent review.

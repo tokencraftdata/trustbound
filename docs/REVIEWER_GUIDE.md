@@ -10,15 +10,31 @@ assumptions, see [design, assumptions and limits](DESIGN.md).
 
 Use Linux or macOS, Python 3.11+, and Lean **4.19.0** with its bundled standard
 library. Mathlib, provider SDKs, credentials, Docker and payment accounts are not
-needed. Install Lean separately and substitute its absolute path below.
+needed. Install Lean with [elan](https://github.com/leanprover/elan) (skip the
+first two lines if elan is already installed):
+
+```sh
+curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+source "$HOME/.elan/env"
+elan toolchain install leanprover/lean4:v4.19.0
+```
+
+`elan default` alone does not download a toolchain; `elan toolchain install`
+does. Then run:
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-reviewer.txt
-.venv/bin/python scripts/reproduce_reviewer_artifact.py \
-  --lean /absolute/path/to/lean-4.19.0/bin/lean \
-  --output results/reviewer-run
+.venv/bin/python scripts/reproduce_reviewer_artifact.py --output results/reviewer-run
 ```
+
+The command finds Lean itself: first `--lean /path/to/bin/lean` if given, then
+the `TRUSTBOUND_LEAN` environment variable, then `elan which lean` (run in
+`formal/`, whose `lean-toolchain` pins 4.19.0), then
+`~/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean`, then `lean` on
+`PATH`. If none is Lean 4.19.0, it stops before running anything and prints
+what it tried and the install commands above. To see which binary it picks, run
+`.venv/bin/python scripts/find_lean.py`.
 
 Use a new output directory. The command checks the pinned Lean version and the
 five pinned Python dependencies. Do not set `PYTHONOPTIMIZE` or use `-O`; the
@@ -109,7 +125,7 @@ transitions) and rejects two invalid controls. This takes about two minutes.
 
 ```sh
 .venv/bin/python research/service_refinement/check_schedules.py \
-  --lean /absolute/path/to/lean-4.19.0/bin/lean \
+  --lean "$(.venv/bin/python scripts/find_lean.py)" \
   --output results/generated-schedules.json
 ```
 
@@ -178,7 +194,7 @@ harness's barriers and the projection is trusted.
 
 ```sh
 .venv/bin/python research/concurrent_clients/check_reconcile_traces.py \
-  --lean /absolute/path/to/lean-4.19.0/bin/lean \
+  --lean "$(.venv/bin/python scripts/find_lean.py)" \
   --output results/reconciliation-traces.json
 ```
 

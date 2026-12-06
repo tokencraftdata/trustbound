@@ -2,7 +2,7 @@
 
 Copies only the selected source files to a new output directory, invokes the
 existing checkers, and retains command logs and JUnit output. Reuses the caller's
-Python environment and an explicitly selected Lean 4.19.0 installation: this is
+Python environment and a Lean 4.19.0 installation (see find_lean.py): this is
 source-isolated reproduction, not a fresh-machine/dependency installation test.
 """
 import argparse
@@ -18,6 +18,8 @@ import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+
+from find_lean import find_lean
 
 
 FILES = (
@@ -37,9 +39,11 @@ def main():
     if not __debug__:
         raise SystemExit("Assertions must be enabled; do not use python -O or PYTHONOPTIMIZE.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lean", type=Path, required=True)
+    parser.add_argument("--lean", type=Path,
+                        help="Lean 4.19.0 binary; default: TRUSTBOUND_LEAN, then elan, then PATH")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    lean = str(find_lean(args.lean)[0])
     root = Path(__file__).resolve().parents[1]
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)  # Never overwrite a previous attempt.
@@ -58,7 +62,7 @@ def main():
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
         "PYTHONPATH": str(snapshot / "src"),
     }
-    python, lean = sys.executable, str(args.lean.resolve())
+    python = sys.executable
     started = datetime.now(timezone.utc).isoformat()
     commands = {
         "admission": [python, "formal/check_admission.py", "--lean", lean,

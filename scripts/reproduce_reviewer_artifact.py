@@ -15,8 +15,10 @@ import xml.etree.ElementTree as ET
 
 if __package__:
     from .build_reviewer_artifact import FILES, verify_manifest
+    from .find_lean import find_lean
 else:
     from build_reviewer_artifact import FILES, verify_manifest
+    from find_lean import find_lean
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVICE_TESTS = (
@@ -41,14 +43,6 @@ def validate_dependencies(root: Path) -> dict[str, str]:
             raise SystemExit(f"Install requirements-reviewer.txt: {name} must be {expected}, found {actual}")
         dependencies[name] = actual
     return dependencies
-
-
-def validate_lean(lean: Path) -> str:
-    version = subprocess.run([str(lean), "--version"], capture_output=True, text=True,
-                             check=True, timeout=30).stdout.strip()
-    if "version 4.19.0," not in version:
-        raise SystemExit("Use pinned Lean 4.19.0")
-    return version
 
 
 def job_commands(lean: Path, output: Path) -> dict[str, list[str]]:
@@ -161,14 +155,15 @@ def main():
     if not __debug__:
         raise SystemExit("Assertions must be enabled; do not use python -O or PYTHONOPTIMIZE.")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lean", type=Path, required=True)
+    parser.add_argument("--lean", type=Path,
+                        help="Lean 4.19.0 binary; default: TRUSTBOUND_LEAN, then elan, then PATH")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if sys.version_info < (3, 11) or sys.platform not in {"linux", "darwin"}:
         raise SystemExit("The reviewer workflow requires Python 3.11+ on Linux or macOS.")
     dependencies = validate_dependencies(ROOT)
-    lean = args.lean.resolve()
-    version = validate_lean(lean)
+    lean, version = find_lean(args.lean)
+    print(f"lean: {lean} ({version})", flush=True)
     manifest = verify_manifest(ROOT) if (ROOT / "ARTIFACT_MANIFEST.json").exists() else None
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)

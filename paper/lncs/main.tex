@@ -492,6 +492,9 @@ or cached, carries a read ticket taken before the read
 \item \emph{Trace projection.} Recorded service events are translated into
 provider-model transitions and checked in Lean (Sect.~\ref{sec:traces}).
 \end{itemize}
+SQLite stands in for any store with serializable transactions, such as
+PostgreSQL; claim before send plays the role of the transactional-outbox and
+idempotency-key patterns of production payment systems.
 Table~\ref{tab:assumption_evidence} relates each assumption to the mechanisms
 that support it and to what a deployment must still show.
 

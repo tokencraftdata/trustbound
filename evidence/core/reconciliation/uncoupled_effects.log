@@ -1,0 +1,8 @@
+uncoupled_effects.lean:37:2: error: type mismatch
+  (coupled id mem).left
+has type
+  True : Prop
+but is expected to have type
+  (rec id).prov = St.paid ↔ id ∈ s.core.effects : Prop
+'TrustBoundComposition.reconciled_reports_truthful' depends on axioms: [sorryAx]
+'TrustBoundComposition.reconciled_payments_close' depends on axioms: [propext, sorryAx, Quot.sound]

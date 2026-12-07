@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-02T07:19:09.391083+00:00",
+  "checked_at_utc": "2026-12-07T07:13:51.530432+00:00",
   "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
   "sources_sha256": {
     "Reconcile.lean": "64a9786283113f693eb9270ac4ded80ee289e49191c41848dde6ec918b8bd840",

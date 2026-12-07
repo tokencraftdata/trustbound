@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-02T07:19:06.669455+00:00",
+  "checked_at_utc": "2026-12-07T07:13:48.705524+00:00",
   "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
   "sources_sha256": {
     "StripeGate.lean": "f6847101a28783749b4703e3c406b895b5db05fe2396f92ecec1fc89cb3fd5fb",

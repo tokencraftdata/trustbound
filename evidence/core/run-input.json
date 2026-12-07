@@ -1,7 +1,7 @@
 {
-  "started_at_utc": "2026-12-02T07:19:04.768047+00:00",
+  "started_at_utc": "2026-12-07T07:13:46.947365+00:00",
   "python_version": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
-  "platform": "Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
   "commands": {
     "admission": [
       "<VENV>/bin/python",
@@ -65,10 +65,10 @@
     "formal/check_stripe_gate.py": "d75df90c646cb13619ce31f7a43ae0bc5f460f8389502edc05ac3932d2fe33be",
     "formal/check_reconcile.py": "649b0fe2e5c7390f3d961ebd7e489d7ef1858320c4e768e1ea32968adeca75cd",
     "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
-    "src/trustbound/__init__.py": "19940aa8912a955e87014463bf3c78bcef9ad9b39f4d79e9072b43617d1b03a1",
+    "src/trustbound/__init__.py": "6711021328b12a6483a5835ef9c9a210419f4659e5b3acf54a62ea901b431fb1",
     "src/trustbound/closure_experiment.py": "f45ccc8ec512c7403ef3cd7b2aa0182b4a0cb9a23c70975dc8b4fdac3c8b8dd0",
     "tests/test_closure_experiment.py": "5067fd9cdb5f73b52d0b1493690e2006d008b6b41aa869aaa9173ba5d5e8c034"
   },
-  "runner_sha256": "2966bb5365d73e8e01389f18a397afcabff6d2fdf5f51192488b7d9e00e28e70",
+  "runner_sha256": "4e31d6b2b9f50359c169fe45377882629d4a4c075ca46cdf92961871a34f8998",
   "scope": "selected core only; existing local toolchains; no provider calls"
 }

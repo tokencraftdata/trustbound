@@ -1,26 +1,26 @@
 {
-  "started_at_utc": "2026-12-02T07:19:04.768047+00:00",
-  "finished_at_utc": "2026-12-02T07:19:09.398299+00:00",
+  "started_at_utc": "2026-12-07T07:13:46.947365+00:00",
+  "finished_at_utc": "2026-12-07T07:13:51.540436+00:00",
   "jobs": {
     "admission": {
       "exit_code": 0,
-      "seconds": 2.236853530000019
+      "seconds": 1.9861987049999925
     },
     "provider_contract": {
       "exit_code": 0,
-      "seconds": 1.9070532629999661
+      "seconds": 1.7623399820000145
     },
     "reconciliation": {
       "exit_code": 0,
-      "seconds": 4.6267552850000015
+      "seconds": 4.589905517999995
     },
     "baseline": {
       "exit_code": 0,
-      "seconds": 0.07267995999995946
+      "seconds": 0.06982362499999795
     },
     "baseline_tests": {
       "exit_code": 0,
-      "seconds": 0.31540674699999727
+      "seconds": 0.5601397820000216
     }
   },
   "sources_sha256": {
@@ -32,7 +32,7 @@
     "formal/check_stripe_gate.py": "d75df90c646cb13619ce31f7a43ae0bc5f460f8389502edc05ac3932d2fe33be",
     "formal/check_reconcile.py": "649b0fe2e5c7390f3d961ebd7e489d7ef1858320c4e768e1ea32968adeca75cd",
     "formal/lean-toolchain": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
-    "src/trustbound/__init__.py": "19940aa8912a955e87014463bf3c78bcef9ad9b39f4d79e9072b43617d1b03a1",
+    "src/trustbound/__init__.py": "6711021328b12a6483a5835ef9c9a210419f4659e5b3acf54a62ea901b431fb1",
     "src/trustbound/closure_experiment.py": "f45ccc8ec512c7403ef3cd7b2aa0182b4a0cb9a23c70975dc8b4fdac3c8b8dd0",
     "tests/test_closure_experiment.py": "5067fd9cdb5f73b52d0b1493690e2006d008b6b41aa869aaa9173ba5d5e8c034"
   },
@@ -125,11 +125,11 @@
   "baseline_sha256": "2d237750d0339fdbc0bfb703e81424c56d446322701a9f46ec7a6cda34f134bc",
   "saved_baseline_sha256": "2d237750d0339fdbc0bfb703e81424c56d446322701a9f46ec7a6cda34f134bc",
   "logs_sha256": {
-    "reconciliation.log": "171b63e416c972681e4b860072daef9033c0e0e3a494d1285a542dd72595b226",
+    "reconciliation.log": "463e0949cebd0e2a92a0c0b4940c18b7898c655051d7def30a0768dfc3bc3f42",
     "baseline.log": "035401b641beff5b31cedc3bdfa984ec574e3d9fb6e9dafedf93985205bb73b9",
-    "admission.log": "bf0646db99777e5fe884813bad76582776cdf379e072624ac61d4c19e5c0e7c4",
-    "baseline_tests.log": "b9e3ed3fbc1aea774b1124381f493c6bf92d988825e0a74ad5098f3203f387ed",
-    "provider_contract.log": "9b161a77bf2885f639c092ad726c907577f29cfd416e7834ff37efc4b57d8f69",
+    "admission.log": "34e071dc28e3dd434782d33e9ef8cfe43d95b7b1cc82bd2cb0714a9136d6275c",
+    "baseline_tests.log": "45f342b06ddfec11398f7048452e09802f765a8be91964958508e643d9760915",
+    "provider_contract.log": "741844a4667ada7b5fdb830ec0ecf25b8b54505ec48acad5a0c16e167eba3d70",
     "reconciliation/untruthful_serve.log": "46f5aa0545b26e75ffdd74028796e38d64395ea51d116bab94b682290c4ff410",
     "reconciliation/ticket_ahead_of_version.log": "1758d0c257368185688ae0f65c45f6eb546d32462edd945dec2f4bba25fcd097",
     "reconciliation/stale_without_ticket.log": "56d231d36445132476f5bb028e00c4ea6f51291b20ccccf1f7d864c3ddf4bfa2",

@@ -6,24 +6,27 @@ For running the checks, see the [reviewer guide](REVIEWER_GUIDE.md).
 
 ## Setting
 
-Agents are request-generating clients. A flight agent and a hotel agent send
-payment requests to a single **trusted payment service**, which holds the
-provider credentials, maintains the journal and talks to the payment provider.
-Agents propose requests under the user's delegated authority; their assertions
-do not authorize spending or establish outcomes. Their planning and booking
-quality are not evaluated. Ordinary asynchronous applications have the same
-problem: a delegated request can outlive the client that sent it.
+Agents are request-generating clients. They send requests to a single
+**trusted service**, which holds the executor's credentials, maintains the
+journal and forwards approved commands to an **executor**: an actuator
+controller, a cloud service or, in the case study, a payment provider. Agents
+propose requests under delegated authority; their assertions do not authorize
+effects or establish outcomes, and their planning is not evaluated. The general
+model has only identities, rights, effects and outcomes. The payment case study
+instantiates it with a flight agent and a hotel agent that request payments
+from a trusted payment service.
 
 ![Architecture](diagrams/architecture.png)
 
 ## Terms
 
-- **Epoch:** a scope of payment operations fixed before admission. The set of
+- **Epoch:** a scope of operations fixed before admission. The set of
   admitted identities becomes fixed when the service fences admission.
-- **Effect:** a modeled payment execution, distinct from sending a request or
-  receiving a reply. Each identity produces at most one effect.
+- **Effect:** an operation's execution, such as a captured payment or a
+  thruster firing, distinct from sending a request or receiving a reply. Each
+  identity produces at most one effect.
 - **Outstanding right:** permission that can still produce an effect, including
-  work already sent to a provider. An empty client queue does not discharge it.
+  work already sent to the executor. An empty client queue does not discharge it.
 - **Admission fence:** the ordered operation that blocks new journal entries and
   grants. Work granted before the fence can remain executable.
 - **Discharge:** establishing that a right can no longer produce an effect. A
@@ -43,8 +46,9 @@ right and effect. Discharging those rights prevents later effects, and truthful
 per-identity outcomes then give exact accounting. Counterexecutions show that a
 fence without drainage, or an unmediated route, breaks the result.
 
-[`StripeGate.lean`](../formal/StripeGate.lean) refines that model with a
-constrained provider contract: unregistered objects stay inert, activation
+The remaining models belong to the payment case study.
+[`StripeGate.lean`](../formal/StripeGate.lean) refines the admission model with
+a constrained payment provider contract: unregistered objects stay inert, activation
 requires registration, and terminal objects cannot receive fresh authority. The
 name refers to the motivating payment path; the model is not Stripe's
 implementation, and its one-effect-per-identity contract does not cover partial
@@ -80,7 +84,7 @@ accounting. Fourteen premise-removal mutations show that particular changes brea
 the supplied proofs; they do not prove the assumptions are minimal for a real
 provider.
 
-## Assumptions and how the implementation addresses them
+## Assumptions and how the payment service addresses them
 
 | Assumption | Mechanism in this repository | Still required in a deployment |
 |---|---|---|
@@ -132,13 +136,13 @@ inside the provider fall under A4.
 ## Providers
 
 All experiments use a local provider simulator. No provider calls are part of
-the default reproduction.
+the reproduction, and the repository contains no provider probes or
+credentials.
 
 | Provider | Executed work | What it supports |
 |---|---|---|
-| Stripe | One test-mode run of the prototype payment path: 21 checks, nine real HTTP requests, 200 test cents captured ([summary](../evidence/stripe-test-mode.json)) | Bounded behavior and reconciliation of known records. Complete admission coverage and credential isolation were not established. |
+| Stripe | One preliminary test-mode run of an earlier version of the payment path: 21 checks, nine real HTTP requests, 200 test cents captured ([summary](../evidence/stripe-test-mode.json)). The scripts it lists are not part of this repository. | Bounded behavior and reconciliation of known records. Complete admission coverage and credential isolation were not established. It is not part of the paper's evaluation. |
 | Adyen | Review of the official documentation on partial capture, cancellation and recovery; no integration | An open question about observation and terminality, not a provider defect. |
-| Duffel | Test-environment booking probe (`scripts/validate_duffel_sandbox.py`) | The travel prototype only; not part of the paper's results. |
 
 Stripe documents that cancelling a PaymentIntent prevents further charges
 through that object ([cancel](https://docs.stripe.com/api/payment_intents/cancel));
@@ -147,8 +151,7 @@ some failed captures can be recaptured
 ([capture](https://docs.adyen.com/online-payments/capture/),
 [failures](https://docs.adyen.com/online-payments/capture/failure-reasons)), so
 remaining provider recovery should stay counted as outstanding authority until
-qualified evidence discharges it. The provider scripts need explicitly supplied
-test credentials and may create, capture, book or cancel test-account objects.
+qualified evidence discharges it.
 
 ## What is not established
 
@@ -159,11 +162,11 @@ test credentials and may create, capture, book or cancel test-account objects.
   the projection and event capture are trusted.
 - Eventual resolution. The undrained scenario shows a case that never closes.
 - Monetary totals, partial captures, refunds, multi-provider composition, legal
-  finality or host isolation. Separate Lean models in `formal/` do not compose
-  into one end-to-end theorem.
+  finality or host isolation.
 - A new general closure principle. Effect closure, complete mediation and
   commit-time validation are established ideas; the contribution is making them
-  precise and checkable for payments and connecting them to an implementation.
+  precise and checkable for effects that outlive the agent that requested them,
+  instantiating them for payments, and connecting them to an implementation.
 
 ## Related work
 

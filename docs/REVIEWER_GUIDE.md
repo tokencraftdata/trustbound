@@ -1,10 +1,12 @@
 # Reviewer guide
 
-One command reproduces every result in the paper: the Lean core, the six
-service histories checked in Lean, 864 generated operation schedules (each also
-checked in Lean), 40 scripted-client cases and 96 concurrent-worker cases (18 of
-them also checked in Lean). For the model and its
-assumptions, see [design, assumptions and limits](DESIGN.md).
+One command reproduces every result in the paper: the Lean core (the general
+admission model and the payment case study's provider-contract, reconciliation
+and composition models), and, for the payment service, the six service
+histories checked in Lean, 864 generated operation schedules (each also checked
+in Lean), 40 scripted-client cases and 96 concurrent-worker cases (18 of them
+also checked in Lean). For the model and its assumptions, see
+[design, assumptions and limits](DESIGN.md).
 
 ## Setup and run
 
@@ -207,8 +209,7 @@ harness's barriers and the projection is trusted.
 
 The builder uses an explicit file list (Lean sources and checkers, the selected
 Python modules and tests, pinned dependencies, documentation and recorded
-traces) and excludes credentials, local databases, toolchains and provider
-probes. Builds are byte-identical for the same inputs. The ZIP has a sibling
+traces) and excludes credentials, local databases and toolchains. Builds are byte-identical for the same inputs. The ZIP has a sibling
 `.sha256` file and an `ARTIFACT_MANIFEST.json`, which the reviewer command
 verifies before running from an extracted archive. Verify and extract with
 `shasum -a 256 -c` (macOS) or `sha256sum -c` (Linux), then `unzip`, and follow

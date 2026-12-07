@@ -1,37 +1,26 @@
 # Formal models
 
-Lean 4.19.0 with its bundled Std library; Mathlib is not required.
+Lean 4.19.0 with its bundled library; Mathlib is not required.
 
-The paper core is `Admission.lean`, `StripeGate.lean`, `Reconcile.lean` and
-`Composition.lean`, checked through `../scripts/reproduce_core_claim.py`. Its 23
-exported results include invariants, counterexecution statements, a conditional
-refinement bridge and the composition of reconciliation with exact closure.
-Fourteen deliberate premise-removal mutations must fail to compile. Rejection demonstrates dependence
-of the existing proof, not universal assumption minimality.
+| Source | Paper | What it proves | Scope |
+|---|---|---|---|
+| [Admission.lean](Admission.lean) | Sect. 3, Theorem 1 | Fixed journal coverage after the fence, future-effect stability after discharge, and exact identity-level closure from truthful reports; counterexecutions for a fence without drainage and for an unmediated route | Empty initial epoch, guarded atomic transitions |
+| [StripeGate.lean](StripeGate.lean) | Sect. 4 | Payment provider contract (inert creation, registration before activation, irreversible terminality) mapped step by step to the admission model | Model-to-model mapping; not a verification of Stripe's implementation |
+| [Reconcile.lean](Reconcile.lean) | Sect. 5, Theorem 2 | Read tickets, stale refusal and sticky conflicts for one payment; a ticketless counterexecution | Amounts abstracted to pending, paid and canceled |
+| [Composition.lean](Composition.lean) | Sect. 5 | Reconciled outcomes discharge the reporting premise of Theorem 1 | Assumes each reconciliation run tracks its payment's provider state |
 
-| Source | Purpose | Scope |
-|---|---|---|
-| Admission.lean | Fixed journal coverage, fenced drainage and exact identity closure | Empty initial epoch, guarded atomic transitions |
-| StripeGate.lean | Inert allocation and guarded activation contract | Model-to-model mapping, not Stripe implementation verification |
-| Reconcile.lean | Read tickets, stale refusal and sticky conflicts for one payment | Amounts abstracted; Python code tested, not proved, to follow it |
-| Composition.lean | Reconciled outcomes discharge the reporting premise of exact closure | Assumes each reconciliation run tracks its payment's provider state |
-| Closure.lean | Amount bounds and observation limits | Separate amount semantics, not composed with the executable gate |
-| Observers.lean | Conditional observer/coalition reasoning | Truthful coverage premises are external |
-| Dispatch.lean | Durable claim before invocation | Separate single-worker model, not exactly-once provider effects |
-| StaggeredClosure.lean | Stable observations at different cuts | Supporting corollary, not novel closure principle |
-| ExposureOptimality.lean | Attainable exposure bound in the specified model | No new general least-reservation claim |
+The three checkers compile each model, confirm the 23 exported results and
+their axioms, reject `sorry`, `axiom`, `unsafe` and `native_decide`, and apply
+14 premise-removal mutations that must each fail to compile:
 
-The supporting files are included for research provenance. Their theorem counts
-must not be summed into a stronger end-to-end claim. The matching `check*.py`
-programs describe their own scope; only the selected core is exercised by the
-default reproduction command. `check_retention_boundary.py` and
-`check_drain_observation.py` are finite diagnostics, not Lean proofs.
+| Checker | Models | Exported results | Mutations |
+|---|---|---|---|
+| [check_admission.py](check_admission.py) | Admission | 8 | 4 |
+| [check_stripe_gate.py](check_stripe_gate.py) | StripeGate | 6 | 4 |
+| [check_reconcile.py](check_reconcile.py) | Reconcile, Composition | 9 | 6 |
 
-The two examples in [`examples/AdmissionSemantics.lean`](examples/AdmissionSemantics.lean)
-show that admission cancellation before a first grant is not a permanent
-tombstone, and that membership coverage does not require a fence. They are not
-core exports. To check them, compile `Admission.lean` to an `.olean` and run Lean
-on the example with that directory on `LEAN_PATH`.
-
-See [design and limits](../docs/DESIGN.md), [core evidence](../evidence/core/summary.json)
-and the [reviewer guide](../docs/REVIEWER_GUIDE.md).
+A rejected mutation shows that the supplied proof depends on that premise; it
+does not show that the assumptions are minimal for a real provider. The
+checkers are run by [`../scripts/reproduce_core_claim.py`](../scripts/reproduce_core_claim.py),
+which is part of the reviewer command in the [main README](../README.md#reproduce-the-results).
+A recorded run is in [`../evidence/core/`](../evidence/core/summary.json).

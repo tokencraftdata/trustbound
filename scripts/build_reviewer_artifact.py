@@ -37,7 +37,8 @@ FILES = (
 )
 README = """# TrustBound reviewer artifact
 
-This package contains a conditional payment model and finite local checks.
+This package contains the Lean models of exact closure for the effects of
+halted autonomous agents, the payment case study, and finite local checks.
 Start with [the reviewer guide](docs/REVIEWER_GUIDE.md) for setup, expected
 results, scenario descriptions, and the limits of the evidence.
 

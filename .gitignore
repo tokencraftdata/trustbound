@@ -30,4 +30,3 @@ __pycache__/
 *.aux
 *.out
 *.synctex.gz
-formal/examples/build/

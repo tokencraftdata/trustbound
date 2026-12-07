@@ -40,8 +40,7 @@ from reordered provider reads while genuine contradictions block closure; and a
 composition theorem connects reconciliation to exact closure. Premise-removal
 mutations confirm that each key premise is needed. Six scenario histories, all
 864 generated schedules and the concurrent read-ordering cases of an executable
-payment service are checked against the models in Lean; the concurrent
-experiments uncovered the reordered-read conflict that read tickets remove. The
+payment service are checked against the models in Lean. The
 result separates two obligations that are easily conflated, preventing future
 effects and accounting for past ones, and states which guarantees of the
 trusted intermediary establish each.
@@ -109,8 +108,8 @@ runtime verification~\cite{leucker2009}
 (Sects.~\ref{sec:impl}--\ref{sec:eval}).
 \item An evaluation with premise-removal mutations, an evidence-rule
 diagnostic, 864 bounded schedules, scripted request-only clients, and 96
-concurrent-worker cases, which uncovered and repaired a reconciliation conflict
-caused by reordered provider reads (Sect.~\ref{sec:eval}).
+concurrent-worker cases, including reordered provider reads that raise false
+conflicts when the gate ignores read tickets (Sect.~\ref{sec:eval}).
 \end{enumerate}
 Effect closure, commit-time validation and complete mediation are established
 principles~\cite{effectbound,cta,salas,saltzer1975}. Our contribution is to make
@@ -400,9 +399,13 @@ operation that can debit more than once needs a finer representation.
 \section{Reconciliation Model}
 \label{sec:reconcile}
 Theorem~\ref{thm:closure} assumes truthful reports. In the service, reports come
-from provider reads that several workers issue concurrently, and this is where
-our implementation failed (Sect.~\ref{sec:concurrent}). The reconciliation
-model%
+from provider reads that several workers issue concurrently, and two truthful
+reads can be applied out of order: a worker reads a payment as pending and
+pauses, a second reads it as paid and records that, and the first then applies
+its older row. A gate that compares rows only with its record sees a terminal
+payment contradicted and raises a conflict that blocks closure forever. The
+gate therefore orders reads with versioned \emph{read tickets}. The
+reconciliation model%
 \footnote{\raggedright Defined in \code{Reconcile.lean} (323 lines); the
 composition below is in \code{Composition.lean}.\par}
 covers one payment, with state $(p,g,v,c,Q)$: the provider's state $p$, which is
@@ -446,8 +449,8 @@ Part~(i) rests on the invariant that $g\preceq p$ ($g$ is an earlier or equal
 point of $p$'s history) and that every served row $(t,r)$ in flight satisfies
 $r\preceq p$ and, if $t=v$, $g\preceq r$. Recording a change increments $v$,
 which voids the second clause for older reads, exactly the case the stale rule
-refuses. Part~(iii) is the seven-step execution behind the false conflicts of
-Sect.~\ref{sec:concurrent}: a pending read is overtaken by a paid one. Removing
+refuses. Part~(iii) is the hazard above as a seven-step execution: a pending
+read is overtaken by a paid one. Removing
 the stale rule, dropping its ticket check, serving a value older than the
 provider's state, or issuing a ticket ahead of the version each breaks a proof.
 
@@ -693,35 +696,33 @@ Total & 96 & 78 & 18 & 0 \\
 \end{tabularx}
 \end{table}
 
-\paragraph{A reconciliation bug found and fixed.}
-The first version of this experiment exposed six false conflicts. One
-reconciler read a payment as still requiring capture and paused; a second
-recorded the terminal outcome; the first then applied its older response. Both
-reports were truthful when read, but the gate recorded a conflict and could
-never close. The fix holds a write transaction across each provider retrieval
-and its journal update, so an older read cannot overtake a newer one. Six
-targeted cases pause a pending read, confirm that the lock is held, and let a
-competing worker attempt reconciliation; all six close. The cost is that slow
-provider reads block journal writers, so adapters must bound timeouts.
-
-\paragraph{Ordering reads without the lock.}
-Rows fetched earlier or served from a cache cannot be serialized this way. The
-gate therefore keeps a durable per-payment version, incremented whenever an
-applied observation changes the record, and every row carries the \emph{read
-ticket} (the version) taken before its read was issued. A read issued under
-version $v$ was served after every change counted in~$v$. If the version is
-still $v$ on application, the row is checked strictly, and a row that looks
-older is evidence of provider regression. If the version has advanced, a row
-that is only an earlier point of the recorded history (uncertain, with no more
-money received) is refused as stale without a conflict; any other difference
-is still checked. Twelve cases pause a ticketed read without the lock, directly
+\paragraph{Reordered provider reads.}
+The last two families exercise the hazard of Sect.~\ref{sec:reconcile}: one
+reconciler reads a payment as still requiring capture and pauses, a second
+records the terminal outcome, and the first then applies its older response.
+The gate orders reads in two ways. By default it holds a write transaction
+across each provider retrieval and its journal update, so an older read cannot
+overtake a newer one. Six targeted cases pause a pending read, confirm that the
+lock is held, and let a competing worker attempt reconciliation; all six close.
+The cost is that slow provider reads block journal writers, so adapters must
+bound timeouts. Rows fetched earlier or served from a cache cannot be
+serialized this way, so the gate also keeps a durable per-payment version,
+incremented whenever an applied observation changes the record, and every row
+carries the \emph{read ticket} (the version) taken before its read was issued.
+A read issued under version $v$ was served after every change counted in~$v$.
+If the version is still $v$ on application, the row is checked strictly, and a
+row that looks older is evidence of provider regression. If the version has
+advanced, a row that is only an earlier point of the recorded history
+(uncertain, with no more money received) is refused as stale without a
+conflict; any other difference is still checked. Twelve cases pause a ticketed read without the lock, directly
 or through a cache, while a competing worker records the terminal outcome; all
-twelve refuse the older row and close after a retry. With both mechanisms, all
+twelve refuse the older row and close after a retry. All
 96 cases pass with no conflicts, each identity has at most one capture
 invocation and one paid effect, and genuinely contradictory reports still raise
 conflicts. Tests reject five broken variants: repeated claims, premature
 closure, a missing journal entry, unserialized retrieval, and a gate that
-ignores tickets. Theorem~\ref{thm:reconcile} proves this rule correct in the
+ignores tickets, which records the false conflict of
+Theorem~\ref{thm:reconcile}(iii). Theorem~\ref{thm:reconcile} proves this rule correct in the
 model for every interleaving, not only the tested ones. To connect the two, the
 18 read-ordering cases also run with a recording gate, and each payment's
 ticket, read, settlement and application events are projected into the

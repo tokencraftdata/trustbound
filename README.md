@@ -106,8 +106,8 @@ For this case study, the repository adds:
   truthful reports that exact closure needs.
 - **An executable payment service** whose recorded histories are projected
   into the models and checked in Lean, together with generated schedules,
-  scripted clients and concurrent workers. The concurrent experiments uncovered
-  the reordered-read conflict that read tickets remove.
+  scripted clients and concurrent workers, including reordered provider reads
+  that a gate without read tickets would turn into false conflicts.
 
 TrustBound is a research prototype, not a production payment service, and the
 Python service is not proved to refine the Lean models for all executions.

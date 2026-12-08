@@ -9,12 +9,13 @@ For running the checks, see the [reviewer guide](REVIEWER_GUIDE.md).
 Agents are request-generating clients. They send requests to a single
 **trusted service**, which holds the executor's credentials, maintains the
 journal and forwards approved commands to an **executor**: an actuator
-controller, a cloud service or, in the case study, a payment provider. Agents
+controller, a cloud service or a payment provider. Agents
 propose requests under delegated authority; their assertions do not authorize
 effects or establish outcomes, and their planning is not evaluated. The general
-model has only identities, rights, effects and outcomes. The payment case study
-instantiates it with a flight agent and a hotel agent that request payments
-from a trusted payment service.
+model has only identities, rights, effects and outcomes. Two case studies
+instantiate it: a robot or spacecraft planner halted while actuator commands it
+issued are still queued in a (simulated) controller, and a flight agent and a
+hotel agent that request payments from a trusted payment service.
 
 ![Architecture](diagrams/architecture.png)
 
@@ -45,6 +46,20 @@ granting, serialized with a fence, fixes a journal that covers every modeled
 right and effect. Discharging those rights prevents later effects, and truthful
 per-identity outcomes then give exact accounting. Counterexecutions show that a
 fence without drainage, or an unmediated route, breaks the result.
+
+[`Actuator.lean`](../formal/Actuator.lean) belongs to the robotics case study.
+It extends the admission state with the controller's queue and a set of
+terminal commands: a grant requires a non-terminal command, *send* queues a
+command that holds a right, *execute* runs a queued command (an effect, now
+terminal), and *flush* makes a non-terminal command terminal without effect and
+tombstones it. It proves that every queued command holds a right, that every
+controller run maps to admission-model steps, that a flushed command never
+executes, that a fence alone does not stop a queued command, and that a fenced
+queue whose journaled commands are all executed or flushed gives exact closure
+for every continuation. The model lets *any* queued command execute next; the
+simulated controller's FIFO order is one of those orders, so the results cover
+it, but FIFO ordering itself is not a property being proved. The 960 robotics
+halt schedules are projected into this model and checked in Lean.
 
 The remaining models belong to the payment case study.
 [`StripeGate.lean`](../formal/StripeGate.lean) refines the admission model with
@@ -80,13 +95,13 @@ Closure needs all of the following (an AND, not a sequence):
 3. Truthful outcomes and a faithful export identify the past effects.
 
 The first two give future stability; the third is also needed for exact
-accounting. Fourteen premise-removal mutations show that particular changes break
+accounting. Eighteen premise-removal mutations show that particular changes break
 the supplied proofs; they do not prove the assumptions are minimal for a real
-provider.
+controller or provider.
 
-## Assumptions and how the payment service addresses them
+## Assumptions and how the gates address them
 
-| Assumption | Mechanism in this repository | Still required in a deployment |
+| Assumption | Mechanism in the payment service | Still required in a deployment |
 |---|---|---|
 | **A1. Request-only agents** cannot access the service host, credentials, journal or administration. | The [request service](../src/trustbound/credential_service.py) accepts only command IDs, snapshot and reconciliation requests. Tests reject caller-supplied URLs, amounts and observations. | Enforced credential, storage, code and administrative separation. A Python interface is not host isolation. |
 | **A2. Complete mediation** of every effect-capable route in the epoch. | The [gate](../src/trustbound/stripe_gate.py) registers identities before granting commands and serializes admission with its fence. | An inventory of credentials, operators, endpoints, automation and recovery routes, each mediated or disabled. Evidence that omits a route cannot reveal it. |
@@ -95,6 +110,8 @@ provider.
 | **A5. Faithful export** of the journal and outcomes. | `snapshot()` reads payment rows, commands and conflicts in one transaction. The trace audit compares exports with the simulator's committed effects. | Scope, cut consistency and export completeness. Sequential provider reads are not an atomic snapshot. |
 
 ## How implementation events map to the model
+
+### Payment gate
 
 The [trace audit](../src/trustbound/trace_evidence.py) holds the executable
 mapping and the six scenario expectations.
@@ -115,6 +132,30 @@ transitions, omitted authority or effects, unlogged command changes, rewritten
 provider histories and unjustified resolved flags. A claim abandoned before
 sending keeps its right even though no effect occurred; a payment committed
 before a lost reply is in the effect history before the service reads it.
+
+### Robotics gate
+
+The [command gate](../src/trustbound/command_gate.py) applies the same
+mechanisms to the [simulated controller](../research/robotics/controller.py):
+SQLite-serialized record, grant and fence (A2, A3), a durable claim before each
+send, no sends after the fence, and a one-transaction `snapshot()` (A5). Its
+A4 counterpart is the controller's flush tombstone, which refuses a delayed
+delivery of a flushed command; a real controller must provide the same
+guarantee. Its events map to the actuator model as follows
+([`check_halt_schedules.py`](../research/robotics/check_halt_schedules.py)).
+
+| Executed action | Model step |
+|---|---|
+| Gate registers a command | `register` |
+| First durable grant of a command | `grant` |
+| Durable admission fence | `fence` |
+| Controller accepts a delivery into its queue | `send` |
+| Controller executes the head of its queue | `execute` |
+| Controller flushes a command (tombstone) | `flush` |
+| Claims, lost acknowledgements, flush requests, telemetry reads, refused or duplicate deliveries, reopenings | stutter; outstanding rights are kept |
+
+A flush *request* is a stutter: only the controller's flush outcome discharges
+the right.
 
 ## Reconciliation under concurrency
 
@@ -169,7 +210,8 @@ qualified evidence discharges it.
 - A new general closure principle. Effect closure, complete mediation and
   commit-time validation are established ideas; the contribution is making them
   precise and checkable for effects that outlive the agent that requested them,
-  instantiating them for payments, and connecting them to an implementation.
+  instantiating them for actuator queues and payments, and connecting them to
+  an implementation.
 
 ## Related work
 

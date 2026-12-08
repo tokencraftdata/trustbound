@@ -374,6 +374,8 @@ terminal commands (Table~\ref{tab:actuator}); a flushed command is tombstoned,
 so it can never be granted, sent or run again. Execute maps
 to delivery, flush to cancellation, and send, telemetry reads and refused or
 duplicate deliveries to no admission step, so Theorem~\ref{thm:closure} applies.
+The model lets any queued command run next; the controller's FIFO order is one
+such order, so the results cover it, but FIFO order itself is not proved.
 
 \begin{table}[t]
 \centering\small

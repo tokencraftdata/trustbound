@@ -77,7 +77,7 @@ In Lean 4, we prove that after fencing, all rights and effects stay within the
 fixed journal; that discharging those rights prevents further effects; and that
 truthful outcomes then give exact closure for every permitted continuation.
 Counterexecutions show that neither a fence nor drainage alone suffices, and
-fourteen premise-removal mutations confirm that each key premise is needed.
+eighteen premise-removal mutations confirm that each key premise is needed.
 
 ![Closure dependencies](docs/diagrams/completeness.png)
 

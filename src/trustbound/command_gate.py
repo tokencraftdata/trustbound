@@ -144,11 +144,19 @@ class CommandGate:
             "SELECT id FROM command WHERE status='uncertain' ORDER BY seq")]
 
     def snapshot(self) -> dict:
-        commands = [dict(zip(("id", "action", "granted", "claimed", "status"), row))
-                    for row in self.db.execute(
-                        "SELECT id, action, granted, claimed, status FROM command ORDER BY seq")]
-        conflicts = self.db.execute("SELECT COUNT(*) FROM conflict").fetchone()[0]
-        closed = self._closed()
+        """Read commands, conflicts and the fence in one read transaction."""
+        own = not self.db.in_transaction
+        if own:
+            self.db.execute("BEGIN")
+        try:
+            commands = [dict(zip(("id", "action", "granted", "claimed", "status"), row))
+                        for row in self.db.execute(
+                            "SELECT id, action, granted, claimed, status FROM command ORDER BY seq")]
+            conflicts = self.db.execute("SELECT COUNT(*) FROM conflict").fetchone()[0]
+            closed = self._closed()
+        finally:
+            if own:
+                self.db.execute("COMMIT")
         return {"closed": closed, "commands": commands, "conflicts": conflicts,
                 "resolved": closed and not conflicts
                 and all(c["status"] in TERMINAL for c in commands)}

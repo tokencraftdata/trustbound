@@ -344,8 +344,8 @@ effects, rights and exported journal are represented in the model.
 
 \section{Payment Case Study: Provider-Contract Model}
 \label{sec:mapping}
-The rest of the paper instantiates the discipline for payments requested by AI
-agents. Table~\ref{tab:hotel} follows the hotel payment $h$ of
+Sections~\ref{sec:mapping}--\ref{sec:reconcile} cover payments requested by AI
+agents; Sect.~\ref{sec:actuator} covers an actuator queue. Table~\ref{tab:hotel} follows the hotel payment $h$ of
 Sect.~\ref{sec:intro} through the payment service.
 Approval and command creation belong to the trusted service; an agent can only
 ask that an approved command be executed, so a request never becomes authority
@@ -725,9 +725,7 @@ commands flushed and 360 delayed deliveries refused. When they are lost, 160
 cases correctly withhold closure because a command is still queued or unsent,
 and 80 close only after the controller has executed every queued command. Tests
 reject four broken gates: closure at the fence, a flush request treated as
-discharge, sends without a durable claim, and a missing fence. The controller
-is simulated; a deployment on real middleware or hardware would have to
-discharge A4 for its executor.
+discharge, sends without a durable claim, and a missing fence.
 
 \section{Related Work}
 \label{sec:related}

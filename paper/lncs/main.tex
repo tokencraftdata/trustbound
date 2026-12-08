@@ -207,7 +207,9 @@ still queued in the propulsion controller, and one was flushed. Refusing new
 commands is the fence; stability needs the queued command run or flushed, and
 an exact account needs telemetry for each command, including the unacknowledged
 one. Sections~\ref{sec:actuator} and~\ref{sec:robotics} model and check this
-scenario.
+scenario. Table~\ref{tab:hotel} follows one operation through the gate in
+either instance.
+
 
 
 \begin{table}[t]
@@ -225,6 +227,24 @@ Executor & Actuator or downstream controller & Payment provider \\
 Fence & Stop accepting new commands & Stop admitting payments \\
 Discharge & Command run or flushed for good & Terminal capture or cancellation \\
 Outcome & Confirmed execution state & Reconciled provider status \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{One operation $h$ through the gate: a thruster command or a hotel payment.}
+\label{tab:hotel}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth} X@{}}
+\toprule
+Event & What the service can conclude \\
+\midrule
+Record $h$, then grant & $h$ is journaled before it has authority; the right is tracked until it is discharged. \\
+Claim durably, then send & A retry cannot send $h$ again; the claim alone does not show that $h$ took effect. \\
+Halt or timeout; fence & No new records or grants; $h$ may still execute under its earlier right. \\
+$h$ executes; reply lost & The effect exists although the service does not yet know it. \\
+Telemetry or reconciliation & A truthful terminal outcome accounts for the effect and discharges the right. \\
+Check the whole journal & Exact closure needs this for every journaled identity. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -351,13 +371,26 @@ planner is halted while commands it issued are queued in an actuator
 controller. The actuator-contract model%
 \footnote{\raggedright Defined in \code{Actuator.lean} (190 lines).\par}
 extends the admission state with the controller's queue $Q$ and the set $T$ of
-terminal commands. Granting requires a command that is not terminal;
-\emph{send} puts a command that holds a right into $Q$; \emph{execute} runs a
-queued command, which becomes an effect and terminal; and \emph{flush} makes a
-non-terminal command terminal without effect, removing it from $Q$ and
-tombstoning it so that it can never be granted, sent or run again. Execute maps
+terminal commands (Table~\ref{tab:actuator}); a flushed command is tombstoned,
+so it can never be granted, sent or run again. Execute maps
 to delivery, flush to cancellation, and send, telemetry reads and refused or
 duplicate deliveries to no admission step, so Theorem~\ref{thm:closure} applies.
+
+\begin{table}[t]
+\centering\small
+\caption{Actuator model transitions; record and fence are as in Table~\ref{tab:steps}.}
+\label{tab:actuator}
+\begin{tabularx}{\linewidth}{@{}l@{\hspace{1.5em}}l@{\hspace{1.5em}}X@{}}
+\toprule
+Action & Guard & State change \\
+\midrule
+Grant $c$ & $c\in J$, $c\notin I$, $\neg F$, $c\notin T$ & Add $c$ to $I$ and $R$. \\
+Send $c$ & $c\in R$ & Add $c$ to $Q$. \\
+Execute $c$ & $c\in Q$ & Remove $c$ from $Q$ and $R$; add it to $E$ and $T$. \\
+Flush $c$ & $c\notin T$ & Remove $c$ from $Q$ and $R$; add it to $T$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{theorem}[Actuator queue]
 \label{thm:actuator}
@@ -387,35 +420,34 @@ grants commands, claims each before sending, and sends nothing after the fence.
 A halt fences, requests a flush of every unresolved command and reads
 telemetry; closure needs telemetry showing every journaled command executed or
 flushed. Recorded events are projected into the model and checked in Lean
-(Sect.~\ref{sec:robotics}).
+(Sect.~\ref{sec:robotics}). Table~\ref{tab:assumption_evidence} relates each
+assumption to the mechanisms of both gates and to what a deployment must still
+show.
+
+\begin{table}[t]
+\centering\small
+\caption{How the two gates support each assumption.}
+\label{tab:assumption_evidence}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+& Implemented and tested & Remaining deployment obligation \\
+\midrule
+A1 & Restricted command interfaces; invalid requests rejected. & Host, key and journal isolation from agents. \\
+A2 & Journaled identities and approved commands on the tested paths. & Mediation of every credential, endpoint, operator and recovery route. \\
+A3 & SQLite ordering; claim before send; crash and reopen tests. & Durability under power loss; transport retry discipline. \\
+A4 & Simulated terminality; flush tombstones; persistent observation conflicts. & Truthful outcomes and discharge at a real controller or provider. \\
+A5 & One-transaction snapshots; projected trace checks. & Complete event capture and faithful export. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 
 \section{Case Study 2: Payments}
 \label{sec:payments}
 \subsection{Provider-Contract Model}
 \label{sec:mapping}
-The second case study is payments requested by AI agents. Table~\ref{tab:hotel} follows the hotel payment $h$ of
-Sect.~\ref{sec:intro} through the payment service.
-Approval and command creation belong to the trusted service; an agent can only
-ask that an approved command be executed, so a request never becomes authority
-merely because an agent submitted it.
-
-\begin{table}[b]
-\centering\small
-\caption{One hotel payment through the service.}
-\label{tab:hotel}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth} X@{}}
-\toprule
-Event & What the service can conclude \\
-\midrule
-Record $h$, then grant & $h$ is journaled before it has authority; the right is tracked until it is discharged. \\
-Claim durably, then send & A retry cannot send $h$ again; the claim alone does not show that payment occurred. \\
-Timeout; pause agent; fence & No new records or grants; $h$ may still complete under its earlier right. \\
-Provider pays; reply lost & The effect exists although the service does not yet know it. \\
-Reconcile $h$ & A truthful terminal outcome accounts for the effect and discharges the right. \\
-Check the whole journal & Exact closure needs this for every journaled identity. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+The second case study is payments requested by AI agents, such as the hotel
+payment of Sect.~\ref{sec:intro} (Table~\ref{tab:hotel}).
 
 Payment providers let a service create a payment object before authorizing
 it. The provider-contract model%
@@ -544,25 +576,6 @@ provider-model transitions and checked in Lean (Sect.~\ref{sec:traces}).
 SQLite stands in for any store with serializable transactions, such as
 PostgreSQL; claim before send plays the role of the transactional-outbox and
 idempotency-key patterns of production payment systems.
-Table~\ref{tab:assumption_evidence} relates each assumption to the mechanisms
-that support it and to what a deployment must still show.
-
-\begin{table}[t]
-\centering\small
-\caption{How the implementation supports each assumption.}
-\label{tab:assumption_evidence}
-\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
-\toprule
-& Implemented and tested & Remaining deployment obligation \\
-\midrule
-A1 & Restricted command interface; invalid requests rejected. & Host, key and journal isolation from agents. \\
-A2 & Registered identities and approved commands on the tested path. & Mediation of every credential, endpoint, operator and recovery route. \\
-A3 & SQLite ordering; claim before send; crash and reopen tests. & Durability under power loss; transport retry discipline. \\
-A4 & Simulator terminality; persistent observation conflicts. & Truthful outcomes and discharge at a real provider. \\
-A5 & One-transaction snapshot; exported-trace audits. & Complete event capture and faithful export. \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \section{Evaluation}
 \label{sec:eval}

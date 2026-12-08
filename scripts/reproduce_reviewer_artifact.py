@@ -25,7 +25,7 @@ SERVICE_TESTS = (
     "tests/test_gate_observation_integrity.py", "tests/test_stripe_gate.py",
     "tests/test_dispatch_crashes.py", "tests/test_credential_service.py",
     "tests/test_trace_evidence.py", "tests/test_reviewer_artifact.py",
-    "tests/test_generated_schedules.py",
+    "tests/test_generated_schedules.py", "tests/test_robotics_halt.py",
     "tests/test_agent_behaviors.py", "tests/test_concurrent_clients.py",
     "tests/test_reconciliation_ordering.py", "tests/test_observation_freshness.py",
     "tests/test_reconcile_traces.py",
@@ -59,6 +59,8 @@ def job_commands(lean: Path, output: Path) -> dict[str, list[str]]:
                                   str(output / "reference-trace-audit.json")],
         "generated_schedules": ["research/service_refinement/check_schedules.py", "--lean", str(lean),
                                 "--output", str(output / "generated-schedules.json")],
+        "robotics_halt_schedules": ["research/robotics/check_halt_schedules.py", "--lean", str(lean),
+                                    "--output", str(output / "robotics-halt-schedules.json")],
         "agent_behaviors": ["research/agent_behaviors/evaluate.py", "--output",
                             str(output / "agent-behaviors.json")],
         "concurrent_clients": ["research/concurrent_clients/evaluate.py", "--output",
@@ -98,6 +100,10 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
     traces = json.loads((output / "traces/summary.json").read_text())
     schedules = json.loads((output / "generated-schedules.json").read_text())
     agents = json.loads((output / "agent-behaviors.json").read_text())
+    robotics = json.loads((output / "robotics-halt-schedules.json").read_text())
+    if (robotics["checks_passed"] is not True or robotics["generated_cases"] != 960
+            or robotics["lean_certified_cases"] != 960 or robotics["lean_invalid_controls_rejected"] != 2):
+        raise RuntimeError("incomplete robotics halt schedule run")
     concurrent = json.loads((output / "concurrent-clients.json").read_text())
     reconciliation = json.loads((output / "reconciliation-traces.json").read_text())
     if (reconciliation["checks_passed"] is not True or reconciliation["lean_certified_histories"] != 36
@@ -124,6 +130,10 @@ def collect_results(output: Path, root: Path, source_hashes: dict[str, str]) -> 
         "checks_passed": True, "service_test_counts": counts,
         "generated_schedule_results": {key: schedules[key] for key in (
             "generated_cases", "resolved_cases", "unresolved_cases", "lean_certified_cases",
+            "lean_projected_transitions", "lean_invalid_controls_rejected")},
+        "robotics_halt_results": {key: robotics[key] for key in (
+            "generated_cases", "resolved_cases", "unresolved_cases", "cases_with_effects_after_fence",
+            "flushed_commands", "late_deliveries_refused", "lean_certified_cases",
             "lean_projected_transitions", "lean_invalid_controls_rejected")},
         "agent_behavior_results": {key: agents[key] for key in (
             "generated_cases", "resolved_after_agent", "resolved_after_operator",

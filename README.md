@@ -1,7 +1,8 @@
 # TrustBound
 
 **Mechanized exact closure for the effects of halted autonomous agents.**
-Payments requested by AI agents are the case study.
+Payments requested by AI agents are the main case study; a robotic actuator
+queue is a second instance.
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.19551-b31b1b.svg)](https://arxiv.org/abs/2611.19551)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -18,7 +19,8 @@ that **no further effect can happen** under authority granted earlier and
 
 The repository contains the Lean models and proofs of the general result, its
 instantiation for payments, an executable payment service checked against the
-models, the experiments reported in the paper, and the paper itself.
+models, a second gate for a simulated actuator controller, the experiments
+reported in the paper, and the paper itself.
 
 [The problem](#the-problem) · [Result](#the-result) ·
 [Payment case study](#the-payment-case-study) ·
@@ -132,6 +134,7 @@ names the output directory or file it writes.
 | 864 generated schedules, each checked in Lean (RQ3) | [`check_schedules.py`](research/service_refinement/check_schedules.py) | `generated-schedules.json` |
 | 40 scripted request-only clients (RQ4) | [`agent_behaviors/evaluate.py`](research/agent_behaviors/evaluate.py) | `agent-behaviors.json` |
 | 96 concurrent-worker cases; 18 read-ordering cases checked in Lean (RQ4) | [`concurrent_clients/`](research/concurrent_clients/) | `concurrent-clients.json`, `reconciliation-traces.json` |
+| Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ5) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
 | The executable payment service (Sect. 6) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
 
 The Lean files use only Lean 4.19.0 and its bundled library (no Mathlib), and
@@ -174,6 +177,7 @@ Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 | Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts; every history (17,496 transitions) also checked in Lean |
 | Scripted clients | 40 cases across five request-only policies |
 | Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts; the 18 read-ordering cases (36 payment histories) also checked in Lean against the reconciliation model |
+| Robotics halt schedules | 960 cases over send orders, a lost acknowledgement, an abandoned claim, lost flush requests and restarts: 800 closed, 160 correctly withheld; every history (12,240 transitions) also checked in Lean |
 
 GitHub Actions runs the same command on Ubuntu 24.04 and macOS 15 for every
 push, from a freshly extracted package. The [reviewer guide](docs/REVIEWER_GUIDE.md)
@@ -184,8 +188,8 @@ explains each output and its limits.
 | Path | Contents |
 |---|---|
 | [`formal/`](formal/README.md) | The four Lean models above and their checkers |
-| [`src/trustbound/`](src/trustbound/) | The payment service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit) and [`closure_experiment.py`](src/trustbound/closure_experiment.py) (evidence-rule diagnostic) |
-| [`research/`](research/) | Service histories, generated schedules, scripted clients and concurrent workers, each with reference results |
+| [`src/trustbound/`](src/trustbound/) | The payment service: [`stripe_gate.py`](src/trustbound/stripe_gate.py) (persistent gate), [`credential_service.py`](src/trustbound/credential_service.py) (request-only interface), [`trace_evidence.py`](src/trustbound/trace_evidence.py) (trace audit) and [`closure_experiment.py`](src/trustbound/closure_experiment.py) (evidence-rule diagnostic); [`command_gate.py`](src/trustbound/command_gate.py) is the robotics instance's gate |
+| [`research/`](research/) | Service histories, generated schedules, scripted clients, concurrent workers and the robotics halt schedules, each with reference results |
 | [`scripts/`](scripts/) | The reproduction command, the Lean locator, the trace checker and the package builder |
 | [`tests/`](tests/) | Gate, interface, crash, observation, audit and packaging tests |
 | [`evidence/`](evidence/) | A recorded run of the Lean core, and the summary of a preliminary Stripe test-mode run that the paper mentions but does not evaluate |

@@ -40,11 +40,13 @@ from reordered provider reads while genuine contradictions block closure; and a
 composition theorem connects reconciliation to exact closure. Premise-removal
 mutations confirm that each key premise is needed. Six scenario histories, all
 864 generated schedules and the concurrent read-ordering cases of an executable
-payment service are checked against the models in Lean. The
+payment service are checked against the models in Lean. A second instance
+gates a simulated actuator controller, and all 960 of its generated halt
+schedules are also checked in Lean. The
 result separates two obligations that are easily conflated, preventing future
 effects and accounting for past ones, and states which guarantees of the
 trusted intermediary establish each.
-\keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Payments}
+\keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Payments \and Robotics}
 \end{abstract}
 
 \section{Introduction}
@@ -64,7 +66,7 @@ credential, or rejecting new commands addresses neither: earlier authority can
 still execute. Conversely, knowing that nothing more can execute does not
 reveal the outcome of a command whose acknowledgement was lost.
 
-Our case study is payments requested by AI agents, which card networks now
+Our main case study is payments requested by AI agents, which card networks now
 promote~\cite{mastercard2026,visa2026}. A travel business's hotel agent requests
 a \$200 payment; the payment service authorizes it and sends it to the
 provider; no reply arrives before the timeout, and the agent is paused for
@@ -110,6 +112,8 @@ runtime verification~\cite{leucker2009}
 diagnostic, 864 bounded schedules, scripted request-only clients, and 96
 concurrent-worker cases, including reordered provider reads that raise false
 conflicts when the gate ignores read tickets (Sect.~\ref{sec:eval}).
+\item A second instance for a robotic actuator queue, whose 960 generated halt
+schedules are checked against an oracle and in Lean (Sect.~\ref{sec:robotics}).
 \end{enumerate}
 Effect closure, commit-time validation and complete mediation are established
 principles~\cite{effectbound,cta,salas,saltzer1975}. Our contribution is to make
@@ -197,7 +201,7 @@ journaled thruster commands: one fired but its acknowledgement was lost, one is
 still queued in the propulsion controller, and one was flushed. Refusing new
 commands is the fence; stability needs the queued command run or flushed, and
 an exact account needs telemetry for each command, including the unacknowledged
-one.
+one. Section~\ref{sec:robotics} runs this scenario on an executable gate.
 
 
 \begin{table}[t]
@@ -280,13 +284,6 @@ and 133 lines of Lean.%
 \footnote{\raggedright In \code{Admission.lean}: \code{fenced\_population\_immutable},
 \code{post\_fence\_coverage}, \code{drained\_fence\_effects\_stable}, and
 \code{reconciled\_fence\_complete}.\par}
-For example, the stability component reads:
-\begin{verbatim}
-theorem drained_fence_effects_stable {s t : State}
-    (future : Runs s t) (closed : s.closed = true)
-    (drained : s.rights = []) :
-    And (t.rights = []) (t.effects = s.effects)
-\end{verbatim}
 Stability needs drainage but no outcome reports; exact accounting of the past
 additionally needs truthful reports. Fig.~\ref{fig:completeness} summarizes
 these dependencies.
@@ -521,7 +518,8 @@ We address four research questions.
 \textbf{RQ2:} Can an auditor detect missing coverage from evidence alone?
 \textbf{RQ3:} Do executed service histories conform to the model?
 \textbf{RQ4:} Does the service preserve closure under client misbehavior and
-concurrency?
+concurrency? \textbf{RQ5:} Does the discipline carry over to a robotic
+actuator queue?
 Table~\ref{tab:evidence} summarizes the results. All checks run from the public
 artifact without provider credentials or network access.
 
@@ -540,7 +538,8 @@ Service histories (RQ3) & 6 scenarios (64 transitions) and 864 generated schedul
 Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
 Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts; 36 read-ordering histories accepted by Lean. \\
-Regression tests & 201 run by the reproduction command; 434 in the full suite, which also covers the broader prototype. \\
+Robotics halt schedules (RQ5) & 960 cases: 800 resolved, 160 correctly unresolved; all accepted by Lean. \\
+Regression tests & 222 run by the reproduction command; 231 in the full suite. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -574,7 +573,9 @@ reports, the problem also identified by Salas~\cite{salas}.
 \subsection{RQ3: Service Histories Checked in Lean}
 \label{sec:traces}
 We ran the Python/SQLite gate through six scenarios against the provider
-simulator (Table~\ref{tab:service_traces}) and projected each recorded history
+simulator (cancellation without a command, capture across the fence, a lost
+reply with reopening, two payments resolving separately, a claim abandoned
+before send, and a late capture after cancellation) and projected each recorded history
 into the provider model: registration and the first durable grant of a command
 become registration and dispatch; the service fence becomes the model fence; a
 simulator payment commit or cancellation becomes a paid or canceled transition;
@@ -596,23 +597,6 @@ instantiates the exact-closure theorem for every continuation, and in the 96
 unresolved ones it confirms that a right remains. The run takes about two
 minutes and also rejects the two inconsistent inputs.
 
-\begin{table}[t]
-\centering\small
-\caption{Six executed service histories; all outcomes matched expectations.}
-\label{tab:service_traces}
-\begin{tabularx}{\linewidth}{@{}p{0.33\linewidth} X@{}}
-\toprule
-Scenario & Expected and observed outcome \\
-\midrule
-Cancel without a command & Closed after observing cancellation; no effect. \\
-Capture across the fence & Unresolved until the post-fence payment is observed; then closed. \\
-Lost reply and reopen & Repeat dispatch rejected; closed after reconciliation. \\
-Two payments resolve separately & Unresolved with one pending; closed after its cancellation. \\
-Claim abandoned before send & One right remains; closure withheld. \\
-Late capture after cancellation & Claim refused after observed cancellation; no provider call; closed. \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \subsection{RQ4: Client Behavior and Concurrency}
 \label{sec:concurrent}
@@ -633,42 +617,16 @@ subprocess tests kill the service at 15 points during dispatch.
 
 \paragraph{Scripted clients.}
 Agents are modeled as five deterministic request policies driving the actual
-command interface. Each receives only an approved command ID: it can neither
-register, grant, change amounts, nor supply provider observations. The policies
-make one attempt; retry up to twice; poll stored status; reconcile after an
-attempt; or submit invalid requests and replay the approved command. Each runs
-with a normal reply, a lost reply, indefinitely pending provider work, and
-provider cancellation, with and without database reopening: 40 cases
-(Table~\ref{tab:agents}).
-
-\begin{table}[t]
-\centering\small
-\caption{Scripted-client results over eight cases per policy. Every policy
-caused exactly eight capture invocations and four paid effects, however many
-requests it sent. The last column follows a separate operator reconciliation.}
-\label{tab:agents}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X r r r@{}}
-\toprule
-Client policy & Dispatch requests & Client resolves & Operator resolves \\
-\midrule
-Single attempt & 8 & 0/8 & 6/8 \\
-Bounded retry & 20 & 0/8 & 6/8 \\
-Snapshot polling & 8 & 0/8 & 6/8 \\
-Reconcile after attempt & 8 & 6/8 & 6/8 \\
-Invalid and replayed requests & 24 & 6/8 & 6/8 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-However aggressively a client retries, each policy causes exactly one capture
-per case, and no case closes prematurely. All 40 forged or unsupported
-requests sent by the invalid-request policy (five per case) are rejected. The difference between policies is in what they can
-\emph{learn}: retries and status polls obtain no fresh provider evidence, so
-only reconciling clients resolve cases themselves. Reconciliation establishes
-terminal outcomes but correctly cannot discharge genuinely pending work, which
-is why 10 of the 40 cases (the two pending-provider cases of each policy)
-stay open. This mirrors the theorem's separation between
-excluding future effects and knowing past ones.
+command interface with only an approved command ID: one attempt, bounded retry,
+status polling, reconciliation after an attempt, and invalid or replayed
+requests. Each runs with a normal reply, a lost reply, indefinitely pending
+provider work, and provider cancellation, with and without database reopening
+(40 cases). However aggressively a client retries, each case has exactly one
+capture invocation, no case closes prematurely, and all 40 forged or
+unsupported requests are rejected. Only reconciling clients learn outcomes
+themselves; after operator reconciliation, 30 cases close and the 10
+pending-provider cases correctly stay open, mirroring the theorem's separation
+between excluding future effects and knowing past ones.
 
 \paragraph{Concurrent workers.}
 We ran separate service workers sharing one journal, each with its own SQLite
@@ -699,39 +657,57 @@ Total & 96 & 78 & 18 & 0 \\
 \end{table}
 
 \paragraph{Reordered provider reads.}
-The last two families exercise the hazard of Sect.~\ref{sec:reconcile}: one
-reconciler reads a payment as still requiring capture and pauses, a second
-records the terminal outcome, and the first then applies its older response.
-The gate orders reads in two ways. By default it holds a write transaction
-across each provider retrieval and its journal update, so an older read cannot
-overtake a newer one. Six targeted cases pause a pending read, confirm that the
-lock is held, and let a competing worker attempt reconciliation; all six close.
-The cost is that slow provider reads block journal writers, so adapters must
-bound timeouts. Rows fetched earlier or served from a cache cannot be
-serialized this way, so the gate also keeps a durable per-payment version,
-incremented whenever an applied observation changes the record, and every row
-carries the \emph{read ticket} (the version) taken before its read was issued.
-A read issued under version $v$ was served after every change counted in~$v$.
-If the version is still $v$ on application, the row is checked strictly, and a
-row that looks older is evidence of provider regression. If the version has
-advanced, a row that is only an earlier point of the recorded history
-(uncertain, with no more money received) is refused as stale without a
-conflict; any other difference is still checked. Twelve cases pause a ticketed read without the lock, directly
-or through a cache, while a competing worker records the terminal outcome; all
-twelve refuse the older row and close after a retry. All
-96 cases pass with no conflicts, each identity has at most one capture
-invocation and one paid effect, and genuinely contradictory reports still raise
-conflicts. Tests reject five broken variants: repeated claims, premature
-closure, a missing journal entry, unserialized retrieval, and a gate that
-ignores tickets, which records the false conflict of
-Theorem~\ref{thm:reconcile}(iii). Theorem~\ref{thm:reconcile} proves this rule correct in the
-model for every interleaving, not only the tested ones. To connect the two, the
-18 read-ordering cases also run with a recording gate, and each payment's
-ticket, read, settlement and application events are projected into the
-reconciliation model; the gate's verdict and record must match the model's
-after every application. Lean accepted all 36 payment histories (360 steps,
-including the 12 stale refusals) and rejects a read served with an outdated
-value.
+The last two families exercise the hazard of Sect.~\ref{sec:reconcile}. By
+default the gate holds a write transaction across each provider retrieval and
+its journal update, so an older read cannot overtake a newer one; six targeted
+cases pause a pending read while a competing worker reconciles, and all six
+close. The cost is that slow provider reads block journal writers, so adapters
+must bound timeouts. Rows fetched earlier or served from a cache carry the read
+ticket taken before their read; twelve cases apply such a row after a
+competing worker has recorded the terminal outcome, and all twelve refuse it as
+stale and close after a retry. All 96 cases pass with no conflicts and at most
+one capture and one paid effect per identity, while genuinely contradictory
+reports still raise conflicts. Tests reject five broken variants, including
+unserialized retrieval and a gate that ignores tickets, which records the false
+conflict of Theorem~\ref{thm:reconcile}(iii). The 18 read-ordering cases also
+run with a recording gate whose ticket, read, settlement and application events
+are projected into the reconciliation model; Lean accepted all 36 payment
+histories (360 steps, including the 12 stale refusals) and rejects a read
+served with an outdated value.
+
+\subsection{RQ5: A Robotics Instance}
+\label{sec:robotics}
+To check that the discipline is not specific to payments, we ran the spacecraft
+scenario of Sect.~\ref{sec:model} on a second gate (166 lines of Python) in
+front of a simulated actuator controller. The controller keeps a durable FIFO
+command queue and honors the executor contract (A4): one effect per command
+identity; executed and flushed outcomes are final; and flushing an identity it
+has not yet received tombstones it, so a delayed delivery is refused. The gate
+journals and grants commands, claims each before sending, and sends nothing
+after the fence. A halt fences, requests a flush of every unresolved command,
+and reads telemetry. A flush request is not discharge: closure needs telemetry
+showing every journaled command executed or flushed.
+
+Three commands are journaled and granted, and the first is queued. A checker
+runs every order of sending commands 2 and 3, one controller step, the fence
+and a telemetry read, under four faults (none, a lost acknowledgement, a claim
+abandoned before send, lost flush requests), with and without reopening both
+databases after every action: $5!\times4\times2=960$ cases. A common suffix
+halts, lets the controller keep running, replays a delayed delivery of command
+3, and reads telemetry. An independent oracle predicts every outcome, and each
+history is projected into the provider-contract model (an executed command is
+an effect, a flushed one is terminal without effect) and checked in Lean.
+
+All 960 cases pass and Lean accepts every history (12,240 transitions). In 580
+cases a command executes after the fence, so the fence alone did not stop
+earlier authority. When flush requests arrive, all 720 cases close, with 1,440
+commands flushed and 360 delayed deliveries refused. When they are lost, 160
+cases correctly withhold closure because a command is still queued or unsent,
+and 80 close only after the controller has executed every queued command. Tests
+reject four broken gates: closure at the fence, a flush request treated as
+discharge, sends without a durable claim, and a missing fence. The controller
+is simulated; a deployment on real middleware or hardware would have to
+discharge A4 for its executor.
 
 \section{Related Work}
 \label{sec:related}
@@ -791,8 +767,8 @@ one-payment service.
 trusted path, starting from an empty epoch. Partial captures, refunds,
 monetary totals and multi-provider composition need a richer model. Booking
 success and legal finality are out of scope, and the autonomous-system mapping
-of Sect.~\ref{sec:model} is illustrative: only the payment instance is
-evaluated.
+of Sect.~\ref{sec:model} is evaluated only on a simulated controller
+(Sect.~\ref{sec:robotics}).
 \paragraph{Assumptions.} A1--A5 are deployment obligations, not results.
 Table~\ref{tab:assumption_evidence} lists what a real deployment must still
 show, most importantly mediation of every effect-capable route (A2) and
@@ -802,14 +778,14 @@ terminate, in which case closure is correctly withheld.
 models for all executions; in particular, the reconciliation rule is modeled
 for one payment with amounts abstracted, and the code is tested, not proved, to
 follow it. The Lean trace checks cover six scenarios, 864 one-payment
-schedules and the 18 read-ordering concurrent cases, not the other concurrent
+schedules, 960 robotics halt schedules and the 18 read-ordering concurrent cases, not the other concurrent
 cases, and the projection and event capture are trusted. Schedules and concurrent cases are
 bounded and do not enumerate all interleavings. Observation ordering still
 trusts adapters to take a read ticket before issuing each read and to keep it
 with any cached copy, and assumes each provider read reflects every outcome
 completed before it was served; stale replicas inside the provider fall under
 A4. All experiments use a provider
-simulator. A preliminary run against Stripe's test mode, documented in the
+simulator or a simulated controller. A preliminary run against Stripe's test mode, documented in the
 repository, predates the service evaluated here and is not part of this
 evaluation.
 
@@ -825,7 +801,8 @@ inert objects, and connected to an executable service whose histories are
 checked against them, for the payment case study. Because the discipline
 depends only on identities, rights, effects and outcomes, other autonomous
 systems whose effects pass through a trusted component can reuse the admission
-model directly; their executor contracts would replace the provider model. The most direct next step is an outcome-preserving
+model directly, as the robotics instance does with its executor contract in
+place of the payment provider's. The most direct next step is an outcome-preserving
 refinement proof from the service to the model, which would turn the
 trace-level evidence into a guarantee for all executions.
 

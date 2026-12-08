@@ -63,6 +63,7 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 | `exported-trace-audit.json` | A separate audit of the trace JSON just written |
 | `reference-trace-audit.json` | An audit of the recorded traces in `research/service_refinement/evidence/` |
 | `generated-schedules.json` | 864 one-payment cases with replayable orders, fault modes and restart choices; all 864 projected histories (17,496 transitions) accepted by Lean, 2 invalid controls rejected |
+| `robotics-halt-schedules.json` | 960 robotics halt cases (three actuator commands, four faults, with and without restarts); 800 closed, 160 correctly withheld; all 960 projected histories (12,240 transitions) accepted by Lean, 2 invalid controls rejected |
 | `agent-behaviors.json` | 40 scripted-client cases |
 | `concurrent-clients.json` | 96 threaded-worker cases |
 | `reconciliation-traces.json` | The 18 read-ordering concurrent cases rerun with a recording gate; 36 payment histories (360 steps, 12 stale refusals) accepted by Lean against `Reconcile.lean`, 1 invalid control rejected |
@@ -129,6 +130,32 @@ transitions) and rejects two invalid controls. This takes about two minutes.
 .venv/bin/python research/service_refinement/check_schedules.py \
   --lean "$(.venv/bin/python scripts/find_lean.py)" \
   --output results/generated-schedules.json
+```
+
+## Robotics halt schedules
+
+`research/robotics/check_halt_schedules.py` runs the second instance: the
+command gate in `src/trustbound/command_gate.py` in front of the simulated
+actuator controller in `research/robotics/controller.py`. The controller keeps a
+durable FIFO queue, executes each command identity at most once, treats
+executed and flushed as final, and tombstones flushed identities so a delayed
+delivery is refused. Three commands are journaled and granted and the first is
+queued; every order of sending commands 2 and 3, one controller step, the fence
+and a telemetry read runs under four faults (none, lost acknowledgement,
+abandoned claim, lost flush requests), with and without reopening both
+databases after every action: `5! × 4 × 2 = 960` cases. A fixed suffix halts
+(fence, flush request for every unresolved command, telemetry), lets the
+controller run, replays a delayed delivery and reads telemetry. An independent
+oracle predicts every outcome; `tests/test_robotics_halt.py` checks that four
+broken gates are caught. With `--lean`, every history is projected into the
+provider-contract model (executed = effect and terminal, flushed = terminal
+without effect) and checked in Lean; stuttering steps are not certified. The
+controller is simulated, not hardware or robot middleware.
+
+```sh
+.venv/bin/python research/robotics/check_halt_schedules.py \
+  --lean "$(.venv/bin/python scripts/find_lean.py)" \
+  --output results/robotics-halt-schedules.json
 ```
 
 ## Scripted clients

@@ -1,0 +1,33 @@
+no_stale_refusal.lean:59:11: warning: unused variable `s`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+no_stale_refusal.lean:59:21: warning: unused variable `t`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+no_stale_refusal.lean:59:31: warning: unused variable `r`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+no_stale_refusal.lean:190:22: error: invalid constructor ⟨...⟩, expected type must be an inductive type with only one constructor 
+  False
+no_stale_refusal.lean:239:48: error: invalid projection, structure expected
+  h
+has type
+  Stale s t r
+no_stale_refusal.lean:239:48: error: invalid projection, structure expected
+  h
+has type
+  False
+no_stale_refusal.lean:239:53: error: invalid projection, structure expected
+  h
+has type
+  Stale s t r
+no_stale_refusal.lean:239:53: error: invalid projection, structure expected
+  h
+has type
+  False
+no_stale_refusal.lean:248:17: error: invalid constructor ⟨...⟩, expected type must be an inductive type with only one constructor 
+  False
+'TrustBoundReconcile.truthful_reads_no_conflict' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.recorded_terminal_truthful' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.contradiction_raises_conflict' depends on axioms: [sorryAx]
+'TrustBoundReconcile.stale_refused' depends on axioms: [sorryAx]
+'TrustBoundReconcile.conflict_sticky' does not depend on any axioms
+'TrustBoundReconcile.conflict_blocks_closure' depends on axioms: [propext]
+'TrustBoundReconcile.ticketless_false_conflict' does not depend on any axioms

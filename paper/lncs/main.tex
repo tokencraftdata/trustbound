@@ -305,8 +305,7 @@ Truthful reports then identify exactly the executed journal entries, giving
 \end{proof}
 
 The theorem is mechanized in Lean~4~\cite{lean42021} as four declarations,
-without Mathlib; the admission and provider-contract models are 243
-and 133 lines of Lean.%
+without Mathlib; the admission model is 243 lines of Lean.%
 \footnote{\raggedright In \code{Admission.lean}: \code{fenced\_population\_immutable},
 \code{post\_fence\_coverage}, \code{drained\_fence\_effects\_stable}, and
 \code{reconciled\_fence\_complete}.\par}
@@ -451,7 +450,7 @@ payment of Sect.~\ref{sec:intro} (Table~\ref{tab:hotel}).
 
 Payment providers let a service create a payment object before authorizing
 it. The provider-contract model%
-\footnote{\raggedright Defined in \code{StripeGate.lean}, named for the Stripe
+\footnote{\raggedright Defined in \code{StripeGate.lean} (133 lines), named for the Stripe
 payment flow that motivated it, in which the service confirms and captures each
 payment explicitly (\emph{manual capture}).\par}
 extends the admission model with provider objects and terminal identities.
@@ -674,8 +673,8 @@ closure theorem's premises; the abandoned claim correctly remains undrained.
 Two deliberately inconsistent inputs, a payment without a grant and a payment
 after terminal cancellation, are rejected.
 
-The same projection runs on every generated schedule of
-Sect.~\ref{sec:schedules}. After each action, including every reopening, the
+The same projection runs on every generated schedule described
+below. After each action, including every reopening, the
 checker derives the model state from the committed gate and simulator rows and
 requires a unique model step to explain the change. Lean accepted all 864
 histories, 17,496 transitions in total: in the 768 resolved cases it
@@ -806,12 +805,12 @@ of Sect.~\ref{sec:model} is evaluated only on a simulated controller
 \paragraph{Assumptions.} A1--A5 are deployment obligations, not results.
 Table~\ref{tab:assumption_evidence} lists what a real deployment must still
 show, most importantly mediation of every effect-capable route (A2) and
-truthful, irreversible terminality at the provider (A4). Pending work may never
+truthful, irreversible terminality at the controller or provider (A4). Pending work may never
 terminate, in which case closure is correctly withheld.
-\paragraph{Implementation.} The Python service is not proved to refine the Lean
-models for all executions; in particular, the reconciliation rule is modeled
+\paragraph{Implementation.} Neither Python gate is proved to refine its Lean
+model for all executions; in particular, the reconciliation rule is modeled
 for one payment with amounts abstracted, and the code is tested, not proved, to
-follow it, and neither gate is proved to refine its model. The Lean trace
+follow it. The Lean trace
 checks cover 960 robotics halt schedules, six scenarios, 864 one-payment
 schedules and the 18 read-ordering concurrent cases, not the other concurrent
 cases, and the projection and event capture are trusted. Schedules and concurrent cases are

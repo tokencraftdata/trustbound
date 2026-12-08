@@ -257,11 +257,10 @@ R(t)\cup E(t)&\subseteq J(s).\label{eq:covered}
 If moreover $J(s)\cap R(s)=\varnothing$ and a predicate $\mathrm{reported}$
 satisfies $\mathrm{reported}(i)\Leftrightarrow i\in E(s)$ for every $i\in J(s)$,
 then
-\begin{align}
-R(t)&=\varnothing,& E(t)&=E(s),\label{eq:stable}\\
-i\in E(t)&\ \Longleftrightarrow\ i\in J(s)\land\mathrm{reported}(i).
-\label{eq:exact}
-\end{align}
+\begin{gather}
+R(t)=\varnothing\quad\textup{and}\quad E(t)=E(s),\label{eq:stable}\\
+i\in E(t)\iff i\in J(s)\land\mathrm{reported}(i).\label{eq:exact}
+\end{gather}
 \end{theorem}
 
 \begin{proof}

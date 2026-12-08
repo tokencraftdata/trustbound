@@ -1,0 +1,11 @@
+send_without_right.lean:68:6: error: type mismatch
+  authorized
+has type
+  True : Prop
+but is expected to have type
+  x ∈ { core := s.core, queued := x :: s.queued, terminal := s.terminal }.core.rights : Prop
+'TrustBoundActuator.queued_commands_are_rights' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.ctrl_runs_refine' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.flushed_never_executes' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.fenced_queue_executes' depends on axioms: [propext, Quot.sound]
+'TrustBoundActuator.halted_queue_closes' depends on axioms: [propext, sorryAx, Quot.sound]

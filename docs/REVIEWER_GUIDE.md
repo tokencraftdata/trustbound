@@ -56,14 +56,14 @@ Success means exit status 0 and `checks_passed: true` in `summary.json`.
 
 | Output | Contents |
 |---|---|
-| `core/` | 23 exported Lean results, 14 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| `core/` | 28 exported Lean results, 18 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | `service-tests.xml` | At least 170 selected gate, interface, crash, observation, audit and packaging tests, all passing with no skips |
 | `traces/` | 6 executed histories, 64 projected transitions, 5 closed and 1 undrained final state; Lean certificates and logs, including 2 rejected invalid inputs |
 | `traces/projection-audit.json` | Each scenario's description, expected outcome and event mapping |
 | `exported-trace-audit.json` | A separate audit of the trace JSON just written |
 | `reference-trace-audit.json` | An audit of the recorded traces in `research/service_refinement/evidence/` |
 | `generated-schedules.json` | 864 one-payment cases with replayable orders, fault modes and restart choices; all 864 projected histories (17,496 transitions) accepted by Lean, 2 invalid controls rejected |
-| `robotics-halt-schedules.json` | 960 robotics halt cases (three actuator commands, four faults, with and without restarts); 800 closed, 160 correctly withheld; all 960 projected histories (12,240 transitions) accepted by Lean, 2 invalid controls rejected |
+| `robotics-halt-schedules.json` | 960 robotics halt cases (three actuator commands, four faults, with and without restarts); 800 closed, 160 correctly withheld; all 960 projected histories (11,160 transitions) accepted by Lean against `Actuator.lean`, 2 invalid controls rejected |
 | `agent-behaviors.json` | 40 scripted-client cases |
 | `concurrent-clients.json` | 96 threaded-worker cases |
 | `reconciliation-traces.json` | The 18 read-ordering concurrent cases rerun with a recording gate; 36 payment histories (360 steps, 12 stale refusals) accepted by Lean against `Reconcile.lean`, 1 invalid control rejected |
@@ -148,8 +148,10 @@ databases after every action: `5! × 4 × 2 = 960` cases. A fixed suffix halts
 controller run, replays a delayed delivery and reads telemetry. An independent
 oracle predicts every outcome; `tests/test_robotics_halt.py` checks that four
 broken gates are caught. With `--lean`, every history is projected into the
-provider-contract model (executed = effect and terminal, flushed = terminal
-without effect) and checked in Lean; stuttering steps are not certified. The
+actuator-contract model (`formal/Actuator.lean`) and checked in Lean: each
+non-stuttering change must be one `CtrlStep`, resolved cases instantiate
+`halted_queue_closes`, and unresolved cases must still hold a right; two invalid
+controls (executing an unsent command, executing after a flush) are rejected. The
 controller is simulated, not hardware or robot middleware.
 
 ```sh

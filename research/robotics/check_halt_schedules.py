@@ -11,11 +11,11 @@ command, then telemetry), replays a delayed delivery of command 3 if it was
 claimed, and reads telemetry again.
 
 An independent oracle predicts every outcome. With --lean, the committed gate
-and controller rows are projected after each action into the provider-contract
-model (executed = effect and terminal, flushed = terminal without effect), and
-each history is checked in Lean: every transition must be a model step, resolved
-cases instantiate exact closure, unresolved ones must still hold a right. The
-projection itself is trusted.
+and controller rows are projected after each action into the actuator-contract
+model (formal/Actuator.lean), and each history is checked in Lean: every
+non-stuttering change must be one CtrlStep, resolved cases instantiate
+`halted_queue_closes` (exact closure for every continuation), and unresolved
+ones must still hold a right. The projection itself is trusted.
 """
 from __future__ import annotations
 
@@ -32,8 +32,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from research.robotics.controller import ActuatorController
-from research.service_refinement.check_schedules import Projection, certify
-from research.service_refinement.check_traces import certificate
+from concurrent.futures import ThreadPoolExecutor
+import os
+import subprocess
 from research.support import require, write_report
 from trustbound.command_gate import CommandGate
 
@@ -43,62 +44,177 @@ ACTIONS = ("dispatch2", "dispatch3", "tick", "fence", "observe")
 SUFFIX = ("fence", "register4", "redispatch2", "halt", "tick", "late_delivery3", "tick", "observe")
 
 
-def project(gate, controller, allocated):
+def initial():
+    return {"journal": [], "issued": [], "rights": [], "effects": [], "closed": False,
+            "queued": [], "terminal": []}
+
+
+def advance(state, kind, i):
+    s = {k: (list(v) if isinstance(v, list) else v) for k, v in state.items()}
+    if kind == "register":
+        s["journal"].insert(0, i)
+    elif kind == "grant":
+        s["issued"].insert(0, i)
+        s["rights"].insert(0, i)
+    elif kind == "send":
+        s["queued"].insert(0, i)
+    elif kind in ("execute", "flush"):
+        s["queued"] = [x for x in s["queued"] if x != i]
+        s["rights"] = [x for x in s["rights"] if x != i]
+        s["terminal"].insert(0, i)
+        if kind == "execute":
+            s["effects"].insert(0, i)
+    elif kind == "fence":
+        s["closed"] = True
+    else:
+        raise ValueError(kind)
+    return s
+
+
+def guard(s, kind, i):
+    """The CtrlStep premises, so the Python side only proposes Lean-valid steps."""
+    return {
+        "register": lambda: not s["closed"] and i not in s["journal"],
+        "grant": lambda: (not s["closed"] and i in s["journal"] and i not in s["issued"]
+                          and i not in s["terminal"]),
+        "send": lambda: i in s["rights"],
+        "execute": lambda: i in s["queued"],
+        "flush": lambda: i not in s["terminal"],
+        "fence": lambda: True,
+    }[kind]()
+
+
+def project(gate, controller):
+    """Model state read from committed gate and controller rows (order-free)."""
     snapshot = gate.snapshot()
     terminal = controller.terminal()
-    journal = [COMMANDS[c["id"]] for c in reversed(snapshot["commands"])]
-    issued = [COMMANDS[c["id"]] for c in reversed(snapshot["commands"]) if c["granted"]]
-    return {"objects": list(allocated), "journal": journal, "issued": issued,
+    issued = [COMMANDS[c["id"]] for c in snapshot["commands"] if c["granted"]]
+    queued = [COMMANDS[row[0]] for row in controller.db.execute("SELECT command_id FROM queue")]
+    return {"journal": [COMMANDS[c["id"]] for c in snapshot["commands"]], "issued": issued,
             "rights": [i for i in issued if f"cmd{i}" not in terminal],
-            "effects": [COMMANDS[c] for c in reversed(controller.effects())],
-            "closed": snapshot["closed"],
-            "terminal": sorted((COMMANDS[c] for c in terminal), reverse=True)}
+            "effects": [COMMANDS[c] for c in controller.effects()], "closed": snapshot["closed"],
+            "queued": queued, "terminal": [COMMANDS[c] for c in terminal]}
 
 
 def normalize(state):
-    """Lists in the model are prepend-ordered; compare as sets for step lookup."""
     return {k: (sorted(v) if isinstance(v, list) else v) for k, v in state.items()}
 
 
-class RobotProjection(Projection):
-    """Projection whose list order follows the model's prepend order."""
+class RobotProjection:
+    """Model history of one executed case; stuttering steps are not certified."""
 
     def __init__(self):
-        super().__init__()
+        self.states = [initial()]
+        self.steps = []
         self.events = 0
 
-    def record(self, event, state):
-        from research.service_refinement.check_traces import advance
+    def record(self, event, observed):
         self.events += 1
         before = self.states[-1]
-        if normalize(before) == normalize(state):
-            return  # stuttering step (reads, reopenings, rejections): nothing to certify
-        for kind in ("waitOrReject", "allocate", "register", "dispatch", "paid", "canceled", "fence"):
-            ids = [None] if kind in {"waitOrReject", "fence"} else [1, 2, 3]
-            for identity in ids:
-                try:
-                    after = advance(before, kind, identity)
-                except ValueError:
-                    continue
-                if normalize(after) == normalize(state) and self._valid(before, kind, identity):
-                    self.steps.append({"source_event": event, "identity": identity, "model_step": kind})
-                    self.states.append(after)
-                    return
-        raise ValueError(json.dumps({"unprojectable_transition": [before, state, event]}))
+        if normalize(before) == normalize(observed):
+            return
+        for kind in ("register", "grant", "send", "execute", "flush", "fence"):
+            for i in ([None] if kind == "fence" else list(COMMANDS.values())):
+                if guard(before, kind, i):
+                    after = advance(before, kind, i)
+                    if normalize(after) == normalize(observed):
+                        self.steps.append({"source_event": event, "identity": i, "model_step": kind})
+                        self.states.append(after)
+                        return
+        raise ValueError(json.dumps({"unprojectable_transition": [before, observed, event]}))
 
-    @staticmethod
-    def _valid(s, kind, i):
-        if kind == "allocate":
-            return i not in s["objects"]
-        if kind == "register":
-            return i in s["objects"] and not s["closed"] and i not in s["journal"]
-        if kind == "dispatch":
-            return not s["closed"] and i in s["journal"] and i not in s["issued"] and i not in s["terminal"]
-        if kind == "paid":
-            return i in s["rights"]
-        if kind == "canceled":
-            return i in s["objects"] and i not in s["terminal"]
-        return True
+
+GUARDS = {"register": 2, "grant": 4, "send": 1, "execute": 1, "flush": 1, "fence": 0}
+
+
+def lean_state(s):
+    core = ", ".join(f"{k} := {str(s[k]).lower() if k == 'closed' else s[k]}"
+                     for k in ("journal", "issued", "rights", "effects", "closed"))
+    return f"{{ core := {{ {core} }}, queued := {s['queued']}, terminal := {s['terminal']} }}"
+
+
+def certificate(name, states, steps, resolved):
+    out = [f"namespace {name}"]
+    for i, state in enumerate(states):
+        out.append(f"def s{i} : Ctrl := {lean_state(state)}")
+    for i, step in enumerate(steps):
+        kind, identity = step["model_step"], step["identity"]
+        args = f"s{i}" + ("" if kind == "fence" else f" {identity}") + " (by decide)" * GUARDS[kind]
+        out.append(f"theorem step{i} : CtrlStep s{i} s{i + 1} := CtrlStep.{kind} {args}")
+    last = f"s{len(steps)}"
+    chain = "ExternalRuns.refl _"
+    for i in reversed(range(len(steps))):
+        chain = f"ExternalRuns.next step{i} ({chain})"
+    out.append(f"theorem recorded_run : ExternalRuns CtrlStep start {last} := {chain}")
+    out.append("#print axioms recorded_run")
+    if resolved:
+        out += [f"def reported (id : Nat) : Prop := id ∈ {last}.core.effects",
+                f"theorem checked_exact {{t : Ctrl}} (future : ExternalRuns CtrlStep {last} t) :",
+                f"    (∀ id, id ∈ t.core.effects ↔ id ∈ {last}.core.journal ∧ reported id) ∧",
+                "      t.core.rights = [] ∧ t.queued = [] :=",
+                f"  halted_queue_closes recorded_run (by decide) (by decide) reported",
+                "    (fun _ _ => Iff.rfl) future",
+                "#print axioms checked_exact"]
+    else:
+        out += [f"theorem remains_undrained : {last}.core.rights ≠ [] := by decide",
+                "#print axioms remains_undrained"]
+    return "\n\n".join(out + [f"end {name}", ""])
+
+
+HEADER = "import Actuator\n\nopen TrustBoundAdmission TrustBoundActuator\n\n"
+
+
+def certify(cases_, lean, workdir, batches=16):
+    """Compile all case certificates against the actuator-contract model."""
+    for name in ("Admission", "Actuator"):
+        (workdir / (name + ".lean")).write_bytes((ROOT / "formal" / (name + ".lean")).read_bytes())
+    env = dict(os.environ, LEAN_PATH=str(workdir))
+    for name in ("Admission", "Actuator"):
+        built = subprocess.run([str(lean), "-o", name + ".olean", name + ".lean"], cwd=workdir,
+                               env=env, capture_output=True, text=True, timeout=300)
+        require(built.returncode == 0, built.stdout + built.stderr)
+    files = []
+    for index in range(batches):
+        path = workdir / f"Halt{index}.lean"
+        path.write_text(HEADER + "\n".join(text for _, text in cases_[index::batches]))
+        files.append(path)
+
+    def compile_file(path):
+        result = subprocess.run([str(lean), path.name], cwd=workdir, env=env,
+                                capture_output=True, text=True, timeout=1800)
+        output = result.stdout + result.stderr
+        path.with_suffix(".log").write_text(output)
+        return path.name, result.returncode, output
+
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        compiled = list(pool.map(compile_file, files))
+    for name, code, output in compiled:
+        require(code == 0 and "sorryAx" not in output and "error:" not in output,
+                f"{name} rejected:\n{output[:4000]}")
+        for line in output.splitlines():
+            if "depends on axioms" in line:
+                axioms = line.split("[", 1)[1].rstrip("]").split(", ")
+                require(set(axioms) <= {"propext", "Quot.sound"}, line)
+    accepted = sum(output.count("'case") for _, _, output in compiled)
+    # Negative controls: histories that break the contract must be rejected.
+    rejected = 0
+    for name, sequence in (("invalid_execute_unsent", [("register", 1), ("grant", 1), ("fence", None), ("execute", 1)]),
+                           ("invalid_execute_after_flush", [("register", 1), ("grant", 1), ("send", 1), ("fence", None),
+                                                            ("flush", 1), ("execute", 1)])):
+        states, steps = [initial()], []
+        for kind, i in sequence:
+            steps.append({"model_step": kind, "identity": i})
+            state = advance(states[-1], kind, i)
+            if kind == "execute":  # force the effect into the history
+                state = dict(state, effects=[i], terminal=[i] + states[-1]["terminal"])
+            states.append(state)
+        path = workdir / (name + ".lean")
+        path.write_text(HEADER + certificate(name, states, steps, False))
+        _, code, output = compile_file(path)
+        require(code != 0 and "error:" in output, f"{name} was accepted")
+        rejected += 1
+    return {"lean_batches": len(files), "lean_accepted_theorem_reports": accepted,
+            "lean_invalid_controls_rejected": rejected}
 
 
 @dataclass
@@ -202,18 +318,14 @@ def cases():
 def run_case(directory, order, fault, restart, projection=None, gate_type=CommandGate):
     gate_path, controller_path = directory / "gate.db", directory / "controller.db"
     gate, controller = gate_type(gate_path, "halt-epoch"), ActuatorController(controller_path)
-    allocated = []
     oracle = Oracle(fault)
     history = []
 
     def record(event):
         if projection:
-            projection.record(event, project(gate, controller, allocated))
+            projection.record(event, project(gate, controller))
 
     try:
-        for command, identity in COMMANDS.items():
-            allocated.insert(0, identity)
-            record(f"allocate:{command}")
         for command in COMMANDS:
             gate.register(command, "fire")
             record(f"register:{command}")
@@ -311,7 +423,7 @@ def run_suite(lean=None):
                 result["projected_transitions"] = len(projection.steps)
                 result["projected_events"] = projection.events
                 certificates.append((f"case{number}", certificate(
-                    f"case{number}", projection.states, projection.steps, result["resolved"], final["effects"])))
+                    f"case{number}", projection.states, projection.steps, result["resolved"])))
             results.append(result)
         require(len(results) == 960, "incomplete halt schedule set")
         by_fault = {f: {"cases": sum(r["fault"] == f for r in results),
@@ -330,7 +442,7 @@ def run_suite(lean=None):
             report.update(lean_result, lean_certified_cases=len(results),
                           lean_projected_transitions=sum(r["projected_transitions"] for r in results),
                           projected_events=sum(r["projected_events"] for r in results))
-    report.update({"scope": "All 5! orders of three-command halt actions, four faults, with/without restart after every action; simulated controller, not hardware. With --lean every executed history is projected into the provider-contract model and checked in Lean; the projection is trusted.",
+    report.update({"scope": "All 5! orders of three-command halt actions, four faults, with/without restart after every action; simulated controller, not hardware. With --lean every executed history is projected into the actuator-contract model and checked in Lean; the projection is trusted.",
                    "cases": results})
     return report
 

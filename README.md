@@ -1,8 +1,8 @@
 # TrustBound
 
 **Mechanized exact closure for the effects of halted autonomous agents.**
-Payments requested by AI agents are the main case study; a robotic actuator
-queue is a second instance.
+Two case studies: payments requested by AI agents, and a robot's actuator
+command queue.
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.19551-b31b1b.svg)](https://arxiv.org/abs/2611.19551)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -19,11 +19,12 @@ that **no further effect can happen** under authority granted earlier and
 
 The repository contains the Lean models and proofs of the general result, its
 instantiation for payments, an executable payment service checked against the
-models, a second gate for a simulated actuator controller, the experiments
-reported in the paper, and the paper itself.
+models, an actuator-queue model with a gated simulated controller checked
+against it, the experiments reported in the paper, and the paper itself.
 
 [The problem](#the-problem) · [Result](#the-result) ·
 [Payment case study](#the-payment-case-study) ·
+[Robotics case study](#the-robotics-case-study) ·
 [Where each claim lives](#where-each-claim-lives) ·
 [Reproduce](#reproduce-the-results) · [Repository layout](#repository-layout) ·
 [Paper and citation](#paper-and-citation)
@@ -111,6 +112,26 @@ For this case study, the repository adds:
   scripted clients and concurrent workers, including reordered provider reads
   that a gate without read tickets would turn into false conflicts.
 
+## The robotics case study
+
+A planner on a robot or spacecraft is halted while actuator commands it issued
+are still queued in a downstream controller; one may have run with its
+acknowledgement lost. For this case study, the repository adds:
+
+- **An actuator-contract model** ([`Actuator.lean`](formal/Actuator.lean)),
+  mapped to the admission model in Lean, proving that queued commands are
+  outstanding authority, that a flushed command never executes, that a fence
+  alone does not stop a queued command, and that a halted queue whose journaled
+  commands are all executed or flushed gives exact closure.
+- **A command gate** ([`command_gate.py`](src/trustbound/command_gate.py)) in
+  front of a durable simulated controller
+  ([`controller.py`](research/robotics/controller.py)): halting fences, requests
+  a flush of every unresolved command and reads telemetry; a flush request is
+  not discharge.
+- **960 generated halt schedules** (send orders, a lost acknowledgement, an
+  abandoned claim, lost flush requests, restarts), each predicted by an
+  independent oracle and checked in Lean against the actuator model.
+
 TrustBound is a research prototype, not a production payment service, and the
 Python service is not proved to refine the Lean models for all executions.
 
@@ -128,14 +149,15 @@ names the output directory or file it writes.
 | Provider contract maps to the admission model (Sect. 4) | [`StripeGate.lean`](formal/StripeGate.lean): `provider_step_refines`, `provider_runs_refine`, `unregistered_objects_inert`, `fenced_provider_coverage`, `terminal_manifest_drains`, `terminal_cut_stable` | `core/` |
 | Theorem 2, reconciliation with read tickets (Sect. 5) | [`Reconcile.lean`](formal/Reconcile.lean): (i) `truthful_reads_no_conflict`, `recorded_terminal_truthful`; (ii) `contradiction_raises_conflict`, `stale_refused`, `conflict_sticky`, `conflict_blocks_closure`; (iii) `ticketless_false_conflict` | `core/` |
 | Composition of reconciliation with Theorem 1 (Sect. 5) | [`Composition.lean`](formal/Composition.lean): `reconciled_reports_truthful`, `reconciled_payments_close` | `core/` |
-| 14 premise-removal mutations fail to compile (RQ1) | [`formal/check_*.py`](formal/) | `core/` |
+| Theorem 3, actuator queue (Sect. 6) | [`Actuator.lean`](formal/Actuator.lean): `queued_commands_are_rights`, `ctrl_runs_refine`, `flushed_never_executes`, `halted_queue_closes`, `fenced_queue_executes` | `core/` |
+| 18 premise-removal mutations fail to compile (RQ1) | [`formal/check_*.py`](formal/) | `core/` |
 | Evidence-rule diagnostic over 2,048 synthetic records (RQ2) | [`closure_experiment.py`](src/trustbound/closure_experiment.py), saved in [`results/baseline/`](results/baseline/) | `core/` |
 | Six service histories checked in Lean (RQ3) | [`check_traces.py`](research/service_refinement/check_traces.py), projection in [`trace_evidence.py`](src/trustbound/trace_evidence.py) | `traces/` |
 | 864 generated schedules, each checked in Lean (RQ3) | [`check_schedules.py`](research/service_refinement/check_schedules.py) | `generated-schedules.json` |
 | 40 scripted request-only clients (RQ4) | [`agent_behaviors/evaluate.py`](research/agent_behaviors/evaluate.py) | `agent-behaviors.json` |
 | 96 concurrent-worker cases; 18 read-ordering cases checked in Lean (RQ4) | [`concurrent_clients/`](research/concurrent_clients/) | `concurrent-clients.json`, `reconciliation-traces.json` |
 | Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ5) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
-| The executable payment service (Sect. 6) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
+| The executable payment service (Sect. 7) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
 
 The Lean files use only Lean 4.19.0 and its bundled library (no Mathlib), and
 the checkers reject `sorry`, `axiom`, `unsafe` and `native_decide`.
@@ -172,12 +194,12 @@ Use a new output directory for each run, and do not set `PYTHONOPTIMIZE` or use
 
 | Check | Result |
 |---|---|
-| Lean core (`core/`) | 23 exported results, 14 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
+| Lean core (`core/`) | 28 exported results, 18 rejected premise-removal mutations, 9 diagnostic tests, 2,048 synthetic records |
 | Service histories checked in Lean (`traces/`) | 6 histories, 64 transitions: 5 closed, 1 undrained, 2 invalid inputs rejected |
 | Generated schedules | 864 one-payment cases over operation orders, lost replies, abandoned claims and restarts; every history (17,496 transitions) also checked in Lean |
 | Scripted clients | 40 cases across five request-only policies |
 | Concurrent workers | 96 cases: 78 resolved, 18 pending, 0 conflicts; the 18 read-ordering cases (36 payment histories) also checked in Lean against the reconciliation model |
-| Robotics halt schedules | 960 cases over send orders, a lost acknowledgement, an abandoned claim, lost flush requests and restarts: 800 closed, 160 correctly withheld; every history (12,240 transitions) also checked in Lean |
+| Robotics halt schedules | 960 cases over send orders, a lost acknowledgement, an abandoned claim, lost flush requests and restarts: 800 closed, 160 correctly withheld; every history (11,160 transitions) also checked in Lean against the actuator model |
 
 GitHub Actions runs the same command on Ubuntu 24.04 and macOS 15 for every
 push, from a freshly extracted package. The [reviewer guide](docs/REVIEWER_GUIDE.md)
@@ -206,14 +228,14 @@ PYTHONPATH=src .venv/bin/python -m pytest -q tests
 
 ## Paper and citation
 
-*TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (A Payment Case Study)*,
+*TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (Payment and Robotics Case Studies)*,
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi.
 [arXiv:2611.19551](https://arxiv.org/abs/2611.19551). The [paper guide](paper/README.md)
 covers the PDF, LaTeX source and build.
 
 ```bibtex
 @misc{nandi2026trustbound,
-  title         = {TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (A Payment Case Study)},
+  title         = {TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (Payment and Robotics Case Studies)},
   author        = {Nandi, Sandip and Bose, Aishwarya and Bose, Apurba and Bakshi, Soovadeep},
   year          = {2026},
   eprint        = {2611.19551},

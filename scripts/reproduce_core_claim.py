@@ -24,8 +24,9 @@ from find_lean import find_lean
 
 FILES = (
     "formal/Admission.lean", "formal/StripeGate.lean", "formal/Reconcile.lean",
-    "formal/Composition.lean",
+    "formal/Composition.lean", "formal/Actuator.lean",
     "formal/check_admission.py", "formal/check_stripe_gate.py", "formal/check_reconcile.py",
+    "formal/check_actuator.py",
     "formal/lean-toolchain", "src/trustbound/__init__.py",
     "src/trustbound/closure_experiment.py", "tests/test_closure_experiment.py",
 )
@@ -71,6 +72,8 @@ def main():
                               "--output", str(out / "provider_contract")],
         "reconciliation": [python, "formal/check_reconcile.py", "--lean", lean,
                            "--output", str(out / "reconciliation")],
+        "actuator_contract": [python, "formal/check_actuator.py", "--lean", lean,
+                              "--output", str(out / "actuator_contract")],
         "baseline": [python, "-m", "trustbound.closure_experiment",
                      "--output", str(out / "baseline")],
         "baseline_tests": [python, "-m", "pytest", "-q", "-p", "no:cacheprovider",
@@ -99,7 +102,7 @@ def main():
         return name, {"exit_code": code, "seconds": time.monotonic() - begin}
 
     print("Running selected sources from a fresh snapshot", flush=True)
-    with ThreadPoolExecutor(max_workers=5) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         jobs = dict(pool.map(execute, commands.items()))
     report = {
         "started_at_utc": started, "finished_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -115,13 +118,15 @@ def main():
         admission = json.loads((out / "admission/summary.json").read_text())
         contract = json.loads((out / "provider_contract/summary.json").read_text())
         reconcile = json.loads((out / "reconciliation/summary.json").read_text())
+        actuator = json.loads((out / "actuator_contract/summary.json").read_text())
         result = json.loads((out / "baseline/closure_benchmark.json").read_text())
         assert len(admission["exported_theorems"]) == 8
         assert len(contract["exported_theorems"]) == 6
         assert len(reconcile["exported_theorems"]) == 9
-        mutations = [m for summary in (admission, contract, reconcile)
+        assert len(actuator["exported_theorems"]) == 5
+        mutations = [m for summary in (admission, contract, reconcile, actuator)
                      for m in summary["mutations"].values()]
-        assert len(mutations) == 14 and all(m["proof_rejected"] for m in mutations)
+        assert len(mutations) == 18 and all(m["proof_rejected"] for m in mutations)
         records = result["records"]
         assert len(records) == 2048
         # Recount all verdicts from saved records, independently of the summary.
@@ -146,7 +151,7 @@ def main():
         assert counts == {"tests": 9, "failures": 0, "errors": 0, "skipped": 0}, counts
         report.update({
             "checks_passed": True, "lean": admission["lean"],
-            "exported_results_checked": 23, "premise_removal_mutations_rejected": 14,
+            "exported_results_checked": 28, "premise_removal_mutations_rejected": 18,
             "baseline_test_counts": counts, "baseline_records": len(records),
             "same_public_evidence_groups_checked": len(records) // 4,
             "per_state_strong_baseline_tie": True, "saved_result_semantically_equal": True,

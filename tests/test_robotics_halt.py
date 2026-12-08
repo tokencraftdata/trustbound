@@ -2,9 +2,8 @@
 import pytest
 
 from research.robotics.check_halt_schedules import (
-    ACTIONS, FAULTS, RobotProjection, cases, run_case)
+    ACTIONS, FAULTS, RobotProjection, cases, certificate, run_case)
 from research.robotics.controller import ActuatorController
-from research.service_refinement.check_traces import certificate
 from trustbound.command_gate import CommandGate
 
 
@@ -27,11 +26,11 @@ def test_projection_certificate_matches_outcome(tmp_path, fault):
     projection = RobotProjection()
     result = run_case(tmp_path, ("fence", "tick", "dispatch2", "dispatch3", "observe"), fault, True, projection)
     kinds = [step["model_step"] for step in projection.steps]
-    assert kinds[:9] == ["allocate"] * 3 + ["register"] * 3 + ["dispatch"] * 3
-    assert kinds.count("paid") == result["effects"]
+    assert kinds[:7] == ["register"] * 3 + ["grant"] * 3 + ["send"]
+    assert kinds.count("execute") == result["effects"]
     final = projection.states[-1]
     assert (not final["rights"]) == result["resolved"]
-    text = certificate("case", projection.states, projection.steps, result["resolved"], final["effects"])
+    text = certificate("case", projection.states, projection.steps, result["resolved"])
     assert ("checked_exact" in text) == result["resolved"]
 
 

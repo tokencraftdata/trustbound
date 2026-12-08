@@ -1,8 +1,8 @@
 # TrustBound
 
 **Mechanized exact closure for the effects of halted autonomous agents.**
-Two case studies: payments requested by AI agents, and a robot's actuator
-command queue.
+Two case studies: a robot's actuator command queue, and payments requested by
+AI agents.
 
 [![arXiv](https://img.shields.io/badge/arXiv-2611.19551-b31b1b.svg)](https://arxiv.org/abs/2611.19551)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -17,14 +17,14 @@ that, for a fixed scope of operations called an **epoch**, it can show both
 that **no further effect can happen** under authority granted earlier and
 **exactly which effects did happen**.
 
-The repository contains the Lean models and proofs of the general result, its
-instantiation for payments, an executable payment service checked against the
-models, an actuator-queue model with a gated simulated controller checked
-against it, the experiments reported in the paper, and the paper itself.
+The repository contains the Lean models and proofs of the general result, an
+actuator-queue model with a gated simulated controller checked against it, a
+payment instantiation with an executable payment service checked against its
+models, the experiments reported in the paper, and the paper itself.
 
 [The problem](#the-problem) · [Result](#the-result) ·
-[Payment case study](#the-payment-case-study) ·
 [Robotics case study](#the-robotics-case-study) ·
+[Payment case study](#the-payment-case-study) ·
 [Where each claim lives](#where-each-claim-lives) ·
 [Reproduce](#reproduce-the-results) · [Repository layout](#repository-layout) ·
 [Paper and citation](#paper-and-citation)
@@ -87,9 +87,29 @@ durable and ordered service, truthful and irreversible executor outcomes, and a
 faithful journal export. These are deployment obligations, not facts the
 artifact establishes. See [design, assumptions and limits](docs/DESIGN.md).
 
+## The robotics case study
+
+In the first case study, a planner on a robot or spacecraft is halted while
+actuator commands it issued are still queued in a downstream controller; one
+may have run with its acknowledgement lost. For this case study, the repository adds:
+
+- **An actuator-contract model** ([`Actuator.lean`](formal/Actuator.lean)),
+  mapped to the admission model in Lean, proving that queued commands are
+  outstanding authority, that a flushed command never executes, that a fence
+  alone does not stop a queued command, and that a halted queue whose journaled
+  commands are all executed or flushed gives exact closure.
+- **A command gate** ([`command_gate.py`](src/trustbound/command_gate.py)) in
+  front of a durable simulated controller
+  ([`controller.py`](research/robotics/controller.py)): halting fences, requests
+  a flush of every unresolved command and reads telemetry; a flush request is
+  not discharge.
+- **960 generated halt schedules** (send orders, a lost acknowledgement, an
+  abandoned claim, lost flush requests, restarts), each predicted by an
+  independent oracle and checked in Lean against the actuator model.
+
 ## The payment case study
 
-We instantiate the model for payments requested by AI agents. A travel
+The second case study is payments requested by AI agents. A travel
 business's hotel agent requests a $200 payment; the payment service sends it to
 the provider, no reply arrives before the timeout, and the agent is paused for
 review. The payment may still complete minutes later, or may already have
@@ -112,26 +132,6 @@ For this case study, the repository adds:
   scripted clients and concurrent workers, including reordered provider reads
   that a gate without read tickets would turn into false conflicts.
 
-## The robotics case study
-
-A planner on a robot or spacecraft is halted while actuator commands it issued
-are still queued in a downstream controller; one may have run with its
-acknowledgement lost. For this case study, the repository adds:
-
-- **An actuator-contract model** ([`Actuator.lean`](formal/Actuator.lean)),
-  mapped to the admission model in Lean, proving that queued commands are
-  outstanding authority, that a flushed command never executes, that a fence
-  alone does not stop a queued command, and that a halted queue whose journaled
-  commands are all executed or flushed gives exact closure.
-- **A command gate** ([`command_gate.py`](src/trustbound/command_gate.py)) in
-  front of a durable simulated controller
-  ([`controller.py`](research/robotics/controller.py)): halting fences, requests
-  a flush of every unresolved command and reads telemetry; a flush request is
-  not discharge.
-- **960 generated halt schedules** (send orders, a lost acknowledgement, an
-  abandoned claim, lost flush requests, restarts), each predicted by an
-  independent oracle and checked in Lean against the actuator model.
-
 TrustBound is a research prototype, not a production payment service, and the
 Python service is not proved to refine the Lean models for all executions.
 
@@ -146,17 +146,17 @@ names the output directory or file it writes.
 |---|---|---|
 | Theorem 1, fenced coverage and exact closure (Sect. 3) | [`Admission.lean`](formal/Admission.lean): `fenced_population_immutable`, `post_fence_coverage`, `drained_fence_effects_stable`, `reconciled_fence_complete` | `core/` |
 | Counterexecutions: a fence without drainage, and an unmediated route (Sect. 3) | [`Admission.lean`](formal/Admission.lean): `fence_without_drain`, `bypass_breaks_coverage` | `core/` |
+| Theorem 2, actuator queue (Sect. 4.1) | [`Actuator.lean`](formal/Actuator.lean): `queued_commands_are_rights`, `ctrl_runs_refine`, `flushed_never_executes`, `halted_queue_closes`, `fenced_queue_executes` | `core/` |
 | Provider contract maps to the admission model (Sect. 5.1) | [`StripeGate.lean`](formal/StripeGate.lean): `provider_step_refines`, `provider_runs_refine`, `unregistered_objects_inert`, `fenced_provider_coverage`, `terminal_manifest_drains`, `terminal_cut_stable` | `core/` |
 | Theorem 3, reconciliation with read tickets (Sect. 5.2) | [`Reconcile.lean`](formal/Reconcile.lean): (i) `truthful_reads_no_conflict`, `recorded_terminal_truthful`; (ii) `contradiction_raises_conflict`, `stale_refused`, `conflict_sticky`, `conflict_blocks_closure`; (iii) `ticketless_false_conflict` | `core/` |
 | Composition of reconciliation with Theorem 1 (Sect. 5.2) | [`Composition.lean`](formal/Composition.lean): `reconciled_reports_truthful`, `reconciled_payments_close` | `core/` |
-| Theorem 2, actuator queue (Sect. 4.1) | [`Actuator.lean`](formal/Actuator.lean): `queued_commands_are_rights`, `ctrl_runs_refine`, `flushed_never_executes`, `halted_queue_closes`, `fenced_queue_executes` | `core/` |
 | 18 premise-removal mutations fail to compile (RQ1) | [`formal/check_*.py`](formal/) | `core/` |
 | Evidence-rule diagnostic over 2,048 synthetic records (RQ2) | [`closure_experiment.py`](src/trustbound/closure_experiment.py), saved in [`results/baseline/`](results/baseline/) | `core/` |
+| Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ3) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
 | Six service histories checked in Lean (RQ4) | [`check_traces.py`](research/service_refinement/check_traces.py), projection in [`trace_evidence.py`](src/trustbound/trace_evidence.py) | `traces/` |
 | 864 generated schedules, each checked in Lean (RQ4) | [`check_schedules.py`](research/service_refinement/check_schedules.py) | `generated-schedules.json` |
 | 40 scripted request-only clients (RQ4) | [`agent_behaviors/evaluate.py`](research/agent_behaviors/evaluate.py) | `agent-behaviors.json` |
 | 96 concurrent-worker cases; 18 read-ordering cases checked in Lean (RQ4) | [`concurrent_clients/`](research/concurrent_clients/) | `concurrent-clients.json`, `reconciliation-traces.json` |
-| Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ3) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
 | The executable payment service (Sect. 5.3) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
 
 The Lean files use only Lean 4.19.0 and its bundled library (no Mathlib), and

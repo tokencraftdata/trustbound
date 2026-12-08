@@ -1,0 +1,37 @@
+{
+  "checked_at_utc": "2026-12-08T02:26:37.599296+00:00",
+  "lean": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "sources_sha256": {
+    "Actuator.lean": "7164b0a70a856b5a122baf87d6aa6cc583f135418dea60647832107139ef1a00",
+    "Admission.lean": "bb390943d7fe21211ab801229bf7e2a50b7318fe9f148068a8737d714e8ad787",
+    "check_actuator.py": "8e5d75218fad3eaf9e2923e4511d09acb22d01a0a3c09fba987617274f7c7d06"
+  },
+  "check_exit_code": 0,
+  "exported_theorems": [
+    "queued_commands_are_rights",
+    "ctrl_runs_refine",
+    "flushed_never_executes",
+    "fenced_queue_executes",
+    "halted_queue_closes"
+  ],
+  "mutations": {
+    "send_without_right": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "execute_unqueued": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "grant_after_terminal": {
+      "proof_rejected": true,
+      "exit_code": 1
+    },
+    "flush_keeps_right": {
+      "proof_rejected": true,
+      "exit_code": 1
+    }
+  },
+  "controller_implementation_verified": false,
+  "scope": "simulation of the actuator-queue contract by the admission model; one effect per identity, final executed/flushed outcomes, flush tombstones and exclusive mediation assumed"
+}

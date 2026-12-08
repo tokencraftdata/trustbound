@@ -1,0 +1,21 @@
+execute_unqueued.lean:108:54: error: application type mismatch
+  inv.left id queuedNow
+argument
+  queuedNow
+has type
+  True : Prop
+but is expected to have type
+  id ∈ s.queued : Prop
+execute_unqueued.lean:142:38: error: application type mismatch
+  inv.left id queuedNow
+argument
+  queuedNow
+has type
+  True : Prop
+but is expected to have type
+  id ∈ a✝.queued : Prop
+'TrustBoundActuator.queued_commands_are_rights' depends on axioms: [propext, Quot.sound]
+'TrustBoundActuator.ctrl_runs_refine' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.flushed_never_executes' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.fenced_queue_executes' depends on axioms: [propext, Quot.sound]
+'TrustBoundActuator.halted_queue_closes' depends on axioms: [propext, sorryAx, Quot.sound]

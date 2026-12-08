@@ -146,18 +146,18 @@ names the output directory or file it writes.
 |---|---|---|
 | Theorem 1, fenced coverage and exact closure (Sect. 3) | [`Admission.lean`](formal/Admission.lean): `fenced_population_immutable`, `post_fence_coverage`, `drained_fence_effects_stable`, `reconciled_fence_complete` | `core/` |
 | Counterexecutions: a fence without drainage, and an unmediated route (Sect. 3) | [`Admission.lean`](formal/Admission.lean): `fence_without_drain`, `bypass_breaks_coverage` | `core/` |
-| Provider contract maps to the admission model (Sect. 4) | [`StripeGate.lean`](formal/StripeGate.lean): `provider_step_refines`, `provider_runs_refine`, `unregistered_objects_inert`, `fenced_provider_coverage`, `terminal_manifest_drains`, `terminal_cut_stable` | `core/` |
-| Theorem 2, reconciliation with read tickets (Sect. 5) | [`Reconcile.lean`](formal/Reconcile.lean): (i) `truthful_reads_no_conflict`, `recorded_terminal_truthful`; (ii) `contradiction_raises_conflict`, `stale_refused`, `conflict_sticky`, `conflict_blocks_closure`; (iii) `ticketless_false_conflict` | `core/` |
-| Composition of reconciliation with Theorem 1 (Sect. 5) | [`Composition.lean`](formal/Composition.lean): `reconciled_reports_truthful`, `reconciled_payments_close` | `core/` |
-| Theorem 3, actuator queue (Sect. 6) | [`Actuator.lean`](formal/Actuator.lean): `queued_commands_are_rights`, `ctrl_runs_refine`, `flushed_never_executes`, `halted_queue_closes`, `fenced_queue_executes` | `core/` |
+| Provider contract maps to the admission model (Sect. 5.1) | [`StripeGate.lean`](formal/StripeGate.lean): `provider_step_refines`, `provider_runs_refine`, `unregistered_objects_inert`, `fenced_provider_coverage`, `terminal_manifest_drains`, `terminal_cut_stable` | `core/` |
+| Theorem 3, reconciliation with read tickets (Sect. 5.2) | [`Reconcile.lean`](formal/Reconcile.lean): (i) `truthful_reads_no_conflict`, `recorded_terminal_truthful`; (ii) `contradiction_raises_conflict`, `stale_refused`, `conflict_sticky`, `conflict_blocks_closure`; (iii) `ticketless_false_conflict` | `core/` |
+| Composition of reconciliation with Theorem 1 (Sect. 5.2) | [`Composition.lean`](formal/Composition.lean): `reconciled_reports_truthful`, `reconciled_payments_close` | `core/` |
+| Theorem 2, actuator queue (Sect. 4.1) | [`Actuator.lean`](formal/Actuator.lean): `queued_commands_are_rights`, `ctrl_runs_refine`, `flushed_never_executes`, `halted_queue_closes`, `fenced_queue_executes` | `core/` |
 | 18 premise-removal mutations fail to compile (RQ1) | [`formal/check_*.py`](formal/) | `core/` |
 | Evidence-rule diagnostic over 2,048 synthetic records (RQ2) | [`closure_experiment.py`](src/trustbound/closure_experiment.py), saved in [`results/baseline/`](results/baseline/) | `core/` |
-| Six service histories checked in Lean (RQ3) | [`check_traces.py`](research/service_refinement/check_traces.py), projection in [`trace_evidence.py`](src/trustbound/trace_evidence.py) | `traces/` |
-| 864 generated schedules, each checked in Lean (RQ3) | [`check_schedules.py`](research/service_refinement/check_schedules.py) | `generated-schedules.json` |
+| Six service histories checked in Lean (RQ4) | [`check_traces.py`](research/service_refinement/check_traces.py), projection in [`trace_evidence.py`](src/trustbound/trace_evidence.py) | `traces/` |
+| 864 generated schedules, each checked in Lean (RQ4) | [`check_schedules.py`](research/service_refinement/check_schedules.py) | `generated-schedules.json` |
 | 40 scripted request-only clients (RQ4) | [`agent_behaviors/evaluate.py`](research/agent_behaviors/evaluate.py) | `agent-behaviors.json` |
 | 96 concurrent-worker cases; 18 read-ordering cases checked in Lean (RQ4) | [`concurrent_clients/`](research/concurrent_clients/) | `concurrent-clients.json`, `reconciliation-traces.json` |
-| Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ5) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
-| The executable payment service (Sect. 7) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
+| Robotics instance: 960 halt schedules of a three-command actuator queue, each checked in Lean (RQ3) | [`command_gate.py`](src/trustbound/command_gate.py), [`robotics/`](research/robotics/) | `robotics-halt-schedules.json` |
+| The executable payment service (Sect. 5.3) | [`stripe_gate.py`](src/trustbound/stripe_gate.py), [`credential_service.py`](src/trustbound/credential_service.py) and their tests | `service-tests.xml` |
 
 The Lean files use only Lean 4.19.0 and its bundled library (no Mathlib), and
 the checkers reject `sorry`, `axiom`, `unsafe` and `native_decide`.
@@ -228,14 +228,14 @@ PYTHONPATH=src .venv/bin/python -m pytest -q tests
 
 ## Paper and citation
 
-*TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (Payment and Robotics Case Studies)*,
+*TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents*,
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi.
 [arXiv:2611.19551](https://arxiv.org/abs/2611.19551). The [paper guide](paper/README.md)
 covers the PDF, LaTeX source and build.
 
 ```bibtex
 @misc{nandi2026trustbound,
-  title         = {TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (Payment and Robotics Case Studies)},
+  title         = {TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents},
   author        = {Nandi, Sandip and Bose, Aishwarya and Bose, Apurba and Bakshi, Soovadeep},
   year          = {2026},
   eprint        = {2611.19551},

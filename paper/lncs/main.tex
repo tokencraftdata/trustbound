@@ -16,7 +16,6 @@
 \setcounter{totalnumber}{4}
 \begin{document}
 \title{TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents}
-\subtitle{Payment and Robotics Case Studies}
 \titlerunning{TrustBound: Exact Closure for Halted Autonomous Agents}
 \author{Sandip Nandi \and Aishwarya Bose \and Apurba Bose \and Soovadeep Bakshi}
 \authorrunning{S. Nandi et al.}
@@ -33,20 +32,20 @@ recorded before they receive execution authority, and both actions are
 serialized with an admission fence. We prove that fencing fixes a journal
 covering every effect and outstanding right, that discharging those rights
 prevents further effects, and that truthful outcomes then give exact
-accounting. We instantiate the model twice. For payments requested by AI
-agents, a provider-contract model makes payment objects inert until registered,
-and a reconciliation model proves that versioned read tickets prevent false
-conflicts from reordered provider reads while genuine contradictions block
-closure. For a robot's actuator queue, a contract model proves that queued
-commands are outstanding authority and that flushed commands never execute.
+accounting. We instantiate the model twice. For a robot's actuator queue, a
+contract model proves that queued commands are outstanding authority and that
+flushed commands never execute. For payments requested by AI agents, a
+provider-contract model makes payment objects inert until registered, and a
+reconciliation model proves that versioned read tickets prevent false conflicts
+from reordered provider reads while genuine contradictions block closure.
 Premise-removal mutations confirm that each key premise is needed. Executed
-histories of both instances are checked against the models in Lean: six
-scenarios, 864 generated schedules and the concurrent read-ordering cases of a
-payment service, and 960 generated halt schedules of a gated actuator
-controller. The result separates two obligations that are easily conflated,
+histories of both instances are checked against the models in Lean: 960
+generated halt schedules of a gated actuator controller, and six scenarios, 864
+generated schedules and the concurrent read-ordering cases of a payment
+service. The result separates two obligations that are easily conflated,
 preventing future effects and accounting for past ones, and states which
 guarantees of the trusted intermediary establish each.
-\keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Payments \and Robotics}
+\keywords{Theorem proving \and Lean \and Runtime verification \and Autonomous agents \and Robotics \and Payments}
 \end{abstract}
 
 \section{Introduction}
@@ -66,16 +65,17 @@ credential, or rejecting new commands addresses neither: earlier authority can
 still execute. Conversely, knowing that nothing more can execute does not
 reveal the outcome of a command whose acknowledgement was lost.
 
-Our first case study is payments requested by AI agents, which card networks now
-promote~\cite{mastercard2026,visa2026}. A travel business's hotel agent requests
+Our first case study is a robot or spacecraft whose planner is halted while
+actuator commands it issued are still queued in a downstream controller; a
+command may already have run with its acknowledgement lost, or may still run
+later. Our second case study is payments requested by AI agents, which card
+networks now promote~\cite{mastercard2026,visa2026}. A travel business's hotel agent requests
 a \$200 payment; the payment service authorizes it and sends it to the
 provider; no reply arrives before the timeout, and the agent is paused for
 review. The payment may still be queued at the provider and complete minutes
 later, or it may already have completed with only the reply lost. Payments are
 a demanding instance: effects are executed by an external provider, are
-irreversible once terminal, and may be reported late or not at all. Our second
-case study is a robot or spacecraft whose planner is halted while actuator
-commands it issued are still queued in a downstream controller.
+irreversible once terminal, and may be reported late or not at all.
 
 We call the first property \emph{future-effect exclusion} and the combination
 of both \emph{exact closure} of an epoch. This paper asks: \emph{what must a
@@ -101,6 +101,11 @@ premise explicit, and premise-removal mutations confirm that each key premise is
 yield a fixed covered population, future-effect stability, and exact accounting
 of past effects, with counterexecutions for a fence without drainage and for
 an unmediated route (Sect.~\ref{sec:theorem}).
+\item For the robotics case study, an actuator-contract model proving that
+queued commands are outstanding authority, that flushed commands never execute
+and that a halted, resolved queue gives exact closure (Sect.~\ref{sec:actuator}),
+and 960 generated halt schedules of a gated controller checked against it in
+Lean (Sect.~\ref{sec:robotics}).
 \item For the payment case study, a provider-contract model, mapped to the
 admission model in Lean, that captures inert payment-object creation, registration before activation, and
 irreversible terminality (Sect.~\ref{sec:mapping}), and a reconciliation
@@ -114,16 +119,11 @@ runtime verification~\cite{leucker2009}
 diagnostic, 864 bounded schedules, scripted request-only clients, and 96
 concurrent-worker cases, including reordered provider reads that raise false
 conflicts when the gate ignores read tickets (Sect.~\ref{sec:eval}).
-\item For the robotics case study, an actuator-contract model proving that
-queued commands are outstanding authority, that flushed commands never execute
-and that a halted, resolved queue gives exact closure (Sect.~\ref{sec:actuator}),
-and 960 generated halt schedules of a gated controller checked against it in
-Lean (Sect.~\ref{sec:robotics}).
 \end{enumerate}
 Effect closure, commit-time validation and complete mediation are established
 principles~\cite{effectbound,cta,salas,saltzer1975}. Our contribution is to make
 them precise and checkable for effects that outlive the agent that requested
-them, to instantiate them for payments and actuator queues, where authority,
+them, to instantiate them for actuator queues and payments, where authority,
 executor state and outcomes have specific structure, and to connect the resulting theorem to an
 implementation. All artifacts are public (Sect.~\ref{sec:conclusion}).
 
@@ -132,8 +132,8 @@ implementation. All artifacts are public (Sect.~\ref{sec:conclusion}).
 \paragraph{Architecture.}
 Agents send requests to a single trusted service, which holds the executor's
 credentials, maintains the journal, and forwards approved commands to the
-executor (Fig.~\ref{fig:architecture}). In the case study, the service is a
-payment service and the executor a payment provider. Agents are request-generating clients; we do not
+executor (Fig.~\ref{fig:architecture}). In the case studies, the executor is an
+actuator controller or a payment provider. Agents are request-generating clients; we do not
 evaluate their planning. They may replay, reorder, forge or omit requests, but
 cannot access the service's host, keys, journal or administrative controls.
 
@@ -148,8 +148,8 @@ and reports outcomes. A1--A5 mark where each assumption applies.}
 
 \paragraph{Terminology.}
 An \emph{epoch} groups operations under a scope fixed before admission. An
-\emph{effect} is an operation's execution, such as a payment charge or a
-thruster firing, as distinct from its request or acknowledgement. An \emph{outstanding right} is authority that can
+\emph{effect} is an operation's execution, such as a thruster firing or a
+payment charge, as distinct from its request or acknowledgement. An \emph{outstanding right} is authority that can
 still produce an effect, including work already sent to the executor. An
 \emph{admission fence} blocks new journal entries and grants; it does not cancel
 earlier work. To \emph{discharge} a right is to establish that it can no longer
@@ -304,9 +304,9 @@ truthful outcomes and a faithful export additionally identify past effects.}
 \end{figure}
 
 \paragraph{Example.}
-Let $f$ be a completed operation and $h$ one whose reply is lost, such as the
-flight and hotel payments of Sect.~\ref{sec:intro}; after the fence,
-$J=\{f,h\}$. Table~\ref{tab:theorem_states} separates the actual effect history
+Let $f$ be a completed command and $h$ one still queued at the fence whose
+acknowledgement is later lost, as in the spacecraft example above; after the
+fence, $J=\{f,h\}$. Table~\ref{tab:theorem_states} separates the actual effect history
 from what the service knows. In the middle row $R$ is already empty, so no
 further effect is possible, yet the service still cannot account for $h$.
 Completing an operation and knowing enough to declare closure are separate
@@ -314,7 +314,7 @@ obligations, which is exactly what the theorem's two parts capture.
 
 \begin{table}[t]
 \centering\small
-\caption{Two operations in the admission model. Reconciliation changes the
+\caption{Two operations in the admission model. Outcome reports change the
 service's evidence, not the effect history.}
 \label{tab:theorem_states}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth} c c >{\raggedright\arraybackslash}X@{}}
@@ -322,8 +322,8 @@ service's evidence, not the effect history.}
 Stage & $R$ & $E$ & Evidence available to the service \\
 \midrule
 Fence; $h$ still pending & $\{h\}$ & $\{f\}$ & $f$ complete; $h$ unresolved. \\
-$h$ executes; reply lost & $\varnothing$ & $\{f,h\}$ & $h$ unresolved despite its effect. \\
-Reconciliation & $\varnothing$ & $\{f,h\}$ & Both outcomes known; exact closure. \\
+$h$ executes; ack lost & $\varnothing$ & $\{f,h\}$ & $h$ unresolved despite its effect. \\
+Telemetry read & $\varnothing$ & $\{f,h\}$ & Both outcomes known; exact closure. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -342,10 +342,58 @@ A generic result, \code{refinement\_transfers\_coverage}, transfers
 coverage to any implementation whose actions simulate model steps and whose
 effects, rights and exported journal are represented in the model.
 
-\section{Payment Case Study: Provider-Contract Model}
+\section{Case Study 1: Robotics}
+\label{sec:robotcase}
+\subsection{Actuator-Contract Model}
+\label{sec:actuator}
+The first case study is the spacecraft scenario of Sect.~\ref{sec:model}: a
+planner is halted while commands it issued are queued in an actuator
+controller. The actuator-contract model%
+\footnote{\raggedright Defined in \code{Actuator.lean} (190 lines).\par}
+extends the admission state with the controller's queue $Q$ and the set $T$ of
+terminal commands. Granting requires a command that is not terminal;
+\emph{send} puts a command that holds a right into $Q$; \emph{execute} runs a
+queued command, which becomes an effect and terminal; and \emph{flush} makes a
+non-terminal command terminal without effect, removing it from $Q$ and
+tombstoning it so that it can never be granted, sent or run again. Execute maps
+to delivery, flush to cancellation, and send, telemetry reads and refused or
+duplicate deliveries to no admission step, so Theorem~\ref{thm:closure} applies.
+
+\begin{theorem}[Actuator queue]
+\label{thm:actuator}
+In every run from the initial state, (i)~every queued command holds a right;
+(ii)~a flushed command never takes effect later; and (iii)~if the epoch is
+fenced and every journaled command is executed or flushed, then in every
+continuation the effects are exactly the executed journaled commands, and no
+right or queued command remains. (iv)~A fence alone does not stop a queued
+command.
+\end{theorem}
+
+Part~(i) is the invariant that makes queue contents outstanding authority, and
+the mapping to the admission model needs it because execution is guarded only
+by queue membership. Part~(iv) is a checked five-step execution. Discharge is
+therefore the controller's flush \emph{outcome}, not a flush request: a lost
+request leaves the command queued and its right outstanding. Four
+premise-removal mutations each break a proof: sending without a right,
+executing an unqueued command, granting a terminal command, and a flush that
+leaves the right in place.
+
+\subsection{Implementation}
+\label{sec:robotimpl}
+The robotics gate is a Python service over SQLite (166 lines) in front of a
+simulated controller with a durable FIFO queue that honors the contract above,
+so a delayed delivery of a flushed identity is refused. The gate journals and
+grants commands, claims each before sending, and sends nothing after the fence.
+A halt fences, requests a flush of every unresolved command and reads
+telemetry; closure needs telemetry showing every journaled command executed or
+flushed. Recorded events are projected into the model and checked in Lean
+(Sect.~\ref{sec:robotics}).
+
+\section{Case Study 2: Payments}
+\label{sec:payments}
+\subsection{Provider-Contract Model}
 \label{sec:mapping}
-Sections~\ref{sec:mapping}--\ref{sec:reconcile} cover payments requested by AI
-agents; Sect.~\ref{sec:actuator} covers an actuator queue. Table~\ref{tab:hotel} follows the hotel payment $h$ of
+The second case study is payments requested by AI agents. Table~\ref{tab:hotel} follows the hotel payment $h$ of
 Sect.~\ref{sec:intro} through the payment service.
 Approval and command creation belong to the trusted service; an agent can only
 ask that an approved command be executed, so a request never becomes authority
@@ -398,7 +446,7 @@ activation~\cite{acquirebound} to payment objects. Terminality is defined by the
 permanent exclusion of future effects, not inferred from a status name; an
 operation that can debit more than once needs a finer representation.
 
-\section{Reconciliation Model}
+\subsection{Reconciliation Model}
 \label{sec:reconcile}
 Theorem~\ref{thm:closure} assumes truthful reports. In the service, reports come
 from provider reads that several workers issue concurrently, and two truthful
@@ -471,44 +519,9 @@ Amounts are abstracted to the three states, and the Python code is not proved
 to implement the model; Sect.~\ref{sec:concurrent} checks recorded executions
 against it.
 
-\section{Robotics Case Study: Actuator-Contract Model}
-\label{sec:actuator}
-The second instance is the spacecraft scenario of Sect.~\ref{sec:model}: a
-planner is halted while commands it issued are queued in an actuator
-controller. The actuator-contract model%
-\footnote{\raggedright Defined in \code{Actuator.lean} (190 lines).\par}
-extends the admission state with the controller's queue $Q$ and the set $T$ of
-terminal commands. Granting requires a command that is not terminal;
-\emph{send} puts a command that holds a right into $Q$; \emph{execute} runs a
-queued command, which becomes an effect and terminal; and \emph{flush} makes a
-non-terminal command terminal without effect, removing it from $Q$ and
-tombstoning it so that it can never be granted, sent or run again. Execute maps
-to delivery, flush to cancellation, and send, telemetry reads and refused or
-duplicate deliveries to no admission step, so Theorem~\ref{thm:closure} applies.
-
-\begin{theorem}[Actuator queue]
-\label{thm:actuator}
-In every run from the initial state, (i)~every queued command holds a right;
-(ii)~a flushed command never takes effect later; and (iii)~if the epoch is
-fenced and every journaled command is executed or flushed, then in every
-continuation the effects are exactly the executed journaled commands, and no
-right or queued command remains. (iv)~A fence alone does not stop a queued
-command.
-\end{theorem}
-
-Part~(i) is the invariant that makes queue contents outstanding authority, and
-the mapping to the admission model needs it because execution is guarded only
-by queue membership. Part~(iv) is a checked five-step execution. Discharge is
-therefore the controller's flush \emph{outcome}, not a flush request: a lost
-request leaves the command queued and its right outstanding. Four
-premise-removal mutations each break a proof: sending without a right,
-executing an unqueued command, granting a terminal command, and a flush that
-leaves the right in place.
-
-\section{Implementation}
+\subsection{Implementation}
 \label{sec:impl}
-We implemented the discipline as a Python service over SQLite (the
-\emph{gate}), with a restricted command interface for agents and a provider
+The payment gate is a Python service over SQLite with a restricted command interface for agents and a provider
 simulator that enforces one effect per identity and irreversible terminality.
 \begin{itemize}
 \item \emph{Admission.} Registration, grants and the fence are serialized in
@@ -556,10 +569,10 @@ A5 & One-transaction snapshot; exported-trace audits. & Complete event capture a
 We address four research questions.
 \textbf{RQ1:} Do the proofs check, and do they depend on their premises?
 \textbf{RQ2:} Can an auditor detect missing coverage from evidence alone?
-\textbf{RQ3:} Do executed service histories conform to the model?
-\textbf{RQ4:} Does the service preserve closure under client misbehavior and
-concurrency? \textbf{RQ5:} Does the discipline carry over to a robotic
-actuator queue?
+\textbf{RQ3:} Does the robotics gate conform to its model and preserve closure
+under faults?
+\textbf{RQ4:} Does the payment gate conform to its models and preserve closure
+under faults, client misbehavior and concurrency?
 Table~\ref{tab:evidence} summarizes the results. All checks run from the public
 artifact without provider credentials or network access.
 
@@ -574,28 +587,25 @@ Check & Result \\
 \midrule
 Lean proofs (RQ1) & 28 exported results checked; 18 premise-removal mutations rejected. \\
 Evidence-rule diagnostic (RQ2) & 2,048 records over 64 inputs per rule; 9 tests pass. \\
-Service histories (RQ3) & 6 scenarios (64 transitions) and 864 generated schedules (17,496 transitions) accepted by Lean; 2 invalid inputs rejected. \\
-Generated schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
+Robotics halt schedules (RQ3) & 960 cases: 800 resolved, 160 correctly unresolved; all accepted by Lean against the actuator model. \\
+Payment histories (RQ4) & 6 scenarios (64 transitions) and 864 generated schedules (17,496 transitions) accepted by Lean; 2 invalid inputs rejected. \\
+Payment schedules (RQ4) & 864 cases: 768 resolved, 96 correctly unresolved. \\
 Scripted clients (RQ4) & 5 policies, 40 cases; no premature closure or repeat capture. \\
 Concurrent workers (RQ4) & 96 cases: 78 resolved, 18 pending, 0 conflicts; 36 read-ordering histories accepted by Lean. \\
-Robotics halt schedules (RQ5) & 960 cases: 800 resolved, 160 correctly unresolved; all accepted by Lean against the actuator model. \\
 Regression tests & 222 run by the reproduction command; 231 in the full suite. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{RQ1: Formal Checks}
-All eight admission, six provider-contract, seven reconciliation, two
-composition and five actuator-contract results check in
+All eight admission, five actuator-contract, six provider-contract, seven
+reconciliation and two composition results check in
 Lean~4.19.0 using only the standard axioms \code{propext} and
 \code{Quot.sound}; no custom axioms or unfinished proofs are accepted. To test
 that the proofs genuinely depend on their premises, the checker removes eighteen
-of them in turn: record-before-grant, record/fence ordering, grant/fence
-ordering, delivery authorization, inert creation, registered dispatch, terminal
-dispatch exclusion, source discharge on cancellation, the four
-reconciliation premises and the two halves of the composition's tracking
-premise (Sect.~\ref{sec:reconcile}), and the four actuator premises
-(Sect.~\ref{sec:actuator}). All eighteen altered proofs are rejected.
+of them in turn (four admission, four actuator, four provider-contract, four
+reconciliation and two composition premises, such as record-before-grant or a
+flush that removes the right); all eighteen altered proofs are rejected.
 
 \subsection{RQ2: What Evidence Can Show}
 \label{sec:diagnostic}
@@ -609,8 +619,32 @@ receive the same verdict from any such rule: without a bypass the strict rule
 matches the target; with one, its positive verdict can miss an effect. Coverage must therefore come from mediation (A2), not from inspecting
 reports, the problem also identified by Salas~\cite{salas}.
 
-\subsection{RQ3: Service Histories Checked in Lean}
+\subsection{RQ3: Robotics Case Study}
+\label{sec:robotics}
+Three commands are journaled and granted, and the first is queued. A checker
+runs every order of sending commands 2 and 3, one controller step, the fence
+and a telemetry read, under four faults (none, a lost acknowledgement, a claim
+abandoned before send, lost flush requests), with and without reopening both
+databases after every action: $5!\times4\times2=960$ cases. A common suffix
+halts, lets the controller keep running, replays a delayed delivery of command
+3, and reads telemetry. An independent oracle predicts every outcome, and each
+history is projected into the actuator-contract model and checked in Lean:
+every change must be one model step, resolved cases instantiate
+Theorem~\ref{thm:actuator}(iii), and unresolved ones must still hold a right.
+
+All 960 cases pass and Lean accepts every history (11,160 transitions) while
+rejecting two invalid controls. In 580
+cases a command executes after the fence, so the fence alone did not stop
+earlier authority. When flush requests arrive, all 720 cases close, with 1,440
+commands flushed and 360 delayed deliveries refused. When they are lost, 160
+cases correctly withhold closure because a command is still queued or unsent,
+and 80 close only after the controller has executed every queued command. Tests
+reject four broken gates: closure at the fence, a flush request treated as
+discharge, sends without a durable claim, and a missing fence.
+
+\subsection{RQ4: Payment Case Study}
 \label{sec:traces}
+\paragraph{Service histories checked in Lean.}
 We ran the Python/SQLite gate through six scenarios against the provider
 simulator (cancellation without a command, capture across the fence, a lost
 reply with reopening, two payments resolving separately, a claim abandoned
@@ -637,8 +671,6 @@ unresolved ones it confirms that a right remains. The run takes about two
 minutes and also rejects the two inconsistent inputs.
 
 
-\subsection{RQ4: Client Behavior and Concurrency}
-\label{sec:concurrent}
 \paragraph{Generated schedules.}
 \label{sec:schedules}
 Starting from one registered, confirmed manual-capture payment, a Python
@@ -668,6 +700,7 @@ pending-provider cases correctly stay open, mirroring the theorem's separation
 between excluding future effects and knowing past ones.
 
 \paragraph{Concurrent workers.}
+\label{sec:concurrent}
 We ran separate service workers sharing one journal, each with its own SQLite
 connection, in 96 cases (three repetitions of 32 configurations): 54 with 2--8
 clients contending over 2--4 payments with normal, lost or pending replies, of
@@ -696,36 +729,6 @@ run with a recording gate whose ticket, read, settlement and application events
 are projected into the reconciliation model; Lean accepted all 36 payment
 histories (360 steps, including the 12 stale refusals) and rejects a read
 served with an outdated value.
-
-\subsection{RQ5: A Robotics Instance}
-\label{sec:robotics}
-The robotics gate (166 lines of Python) fronts a simulated controller with a
-durable FIFO queue that honors the contract of Sect.~\ref{sec:actuator}, so a
-delayed delivery of a flushed identity is refused. The gate claims each command
-before sending and sends nothing after the fence; a halt fences, requests a
-flush of every unresolved command and reads telemetry, and closure needs
-telemetry showing every journaled command executed or flushed.
-
-Three commands are journaled and granted, and the first is queued. A checker
-runs every order of sending commands 2 and 3, one controller step, the fence
-and a telemetry read, under four faults (none, a lost acknowledgement, a claim
-abandoned before send, lost flush requests), with and without reopening both
-databases after every action: $5!\times4\times2=960$ cases. A common suffix
-halts, lets the controller keep running, replays a delayed delivery of command
-3, and reads telemetry. An independent oracle predicts every outcome, and each
-history is projected into the actuator-contract model and checked in Lean:
-every change must be one model step, resolved cases instantiate
-Theorem~\ref{thm:actuator}(iii), and unresolved ones must still hold a right.
-
-All 960 cases pass and Lean accepts every history (11,160 transitions) while
-rejecting two invalid controls. In 580
-cases a command executes after the fence, so the fence alone did not stop
-earlier authority. When flush requests arrive, all 720 cases close, with 1,440
-commands flushed and 360 delayed deliveries refused. When they are lost, 160
-cases correctly withhold closure because a command is still queued or unsent,
-and 80 close only after the controller has executed every queued command. Tests
-reject four broken gates: closure at the fence, a flush request treated as
-discharge, sends without a durable claim, and a missing fence.
 
 \section{Related Work}
 \label{sec:related}
@@ -777,7 +780,7 @@ We chose an interactive prover because the closure theorem quantifies over every
 journal, population and future run, which bounded exploration cannot cover,
 and because the same Lean kernel checks the certificates generated from service
 traces. Our generated schedules play the role of bounded model checking for the
-one-payment service.
+gated controller and the one-payment service.
 
 \section{Limitations and Threats to Validity}
 \label{sec:limitations}
@@ -796,7 +799,7 @@ terminate, in which case closure is correctly withheld.
 models for all executions; in particular, the reconciliation rule is modeled
 for one payment with amounts abstracted, and the code is tested, not proved, to
 follow it, and neither gate is proved to refine its model. The Lean trace
-checks cover six scenarios, 864 one-payment schedules, 960 robotics halt
+checks cover 960 robotics halt schedules, six scenarios, 864 one-payment
 schedules and the 18 read-ordering concurrent cases, not the other concurrent
 cases, and the projection and event capture are trusted. Schedules and concurrent cases are
 bounded and do not enumerate all interleavings. Observation ordering still
@@ -815,9 +818,9 @@ autonomous agent is halted: excluding future effects under earlier authority,
 and accounting for effects that already happened. A serialized fence over a record-before-grant
 journal fixes the population that must be accounted for; discharging every
 outstanding right excludes future effects; truthful outcomes then give exact
-closure. The models are checked in Lean and instantiated twice: for payments, through
-a provider contract with inert objects and an executable service, and for
-robotics, through an actuator-queue contract and a gated controller; in both,
+closure. The models are checked in Lean and instantiated twice: for robotics, through
+an actuator-queue contract and a gated controller, and for payments, through a
+provider contract with inert objects and an executable service; in both,
 executed histories are checked against the models. Because the discipline
 depends only on identities, rights, effects and outcomes, other autonomous
 systems whose effects pass through a trusted component can reuse the admission
@@ -828,24 +831,15 @@ trace-level evidence into a guarantee for all executions.
 \paragraph{Artifact.}
 The Lean models, service, tests and reproduction scripts are available at
 \url{https://github.com/tokencraftdata/trustbound}
-under the MIT license. Appendix~\ref{app:artifact} gives the reproduction
-command.
+under the MIT license. With Python~3.11+ and Lean~4.19.0,
+\path{scripts/reproduce_reviewer_artifact.py} reproduces every count in
+Table~\ref{tab:evidence} without network access or credentials; CI reruns it
+on Ubuntu and macOS for every change.
 
 \paragraph{Use of generative AI.}
 OpenAI ChatGPT and Codex, and Anthropic Claude, assisted with literature
 exploration, code development and manuscript editing. Reported results come
 from recorded tool executions; the authors take responsibility for the paper.
-
-\appendix
-\section{Artifact and Reproduction}
-\label{app:artifact}
-The artifact is the public repository
-\url{https://github.com/tokencraftdata/trustbound}, with the Lean sources and
-checkers, both gates, tests, reference results and pinned dependencies. With
-Python~3.11+ and Lean~4.19.0, and the pinned requirements, \path{scripts/reproduce_reviewer_artifact.py}
-reproduces every count in Table~\ref{tab:evidence} without network access or
-credentials. CI reruns it on Ubuntu and macOS for every change, and
-\code{docs/REVIEWER\_GUIDE.md} explains each output.
 
 \begingroup
 \small

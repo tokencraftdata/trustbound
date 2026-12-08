@@ -1,6 +1,6 @@
 # TrustBound paper
 
-**TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents (Payment and Robotics Case Studies)**
+**TrustBound: Mechanized Exact Closure for the Effects of Halted Autonomous Agents**
 by Sandip Nandi, Aishwarya Bose, Apurba Bose and Soovadeep Bakshi
 (Independent Researchers).
 

@@ -1,0 +1,7 @@
+'TrustBoundReconcile.truthful_reads_no_conflict' depends on axioms: [propext]
+'TrustBoundReconcile.recorded_terminal_truthful' depends on axioms: [propext]
+'TrustBoundReconcile.contradiction_raises_conflict' does not depend on any axioms
+'TrustBoundReconcile.stale_refused' does not depend on any axioms
+'TrustBoundReconcile.conflict_sticky' does not depend on any axioms
+'TrustBoundReconcile.conflict_blocks_closure' depends on axioms: [propext]
+'TrustBoundReconcile.ticketless_false_conflict' does not depend on any axioms

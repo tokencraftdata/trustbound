@@ -1,0 +1,21 @@
+\documentclass[border=2pt]{standalone}
+\input{style}
+\begin{document}
+\begin{tikzpicture}
+  \tikzset{prem/.style={box, minimum width=35mm, minimum height=13mm}}
+  \node[prem] (cov) at (0,0)
+    {\head{Covered population}\\\sub{fenced journal covering}\\\sub{every mediated route}};
+  \node[prem] (dis) at (38mm,0)
+    {\head{Rights discharged}\\\sub{none outstanding, including}\\\sub{in-flight and recovery}};
+  \node[prem] (tru) at (76mm,0)
+    {\head{Truthful outcomes}\\\sub{for every journaled identity,}\\\sub{faithfully exported}};
+  \node[goal, minimum width=73mm, minimum height=10mm] (stop) at (19mm,-21mm)
+    {\head{Future-effect stability}\\\sub{no permitted continuation adds a modeled effect}};
+  \node[goal, minimum width=73mm, minimum height=10mm, line width=1pt] (close) at (48mm,-38mm)
+    {\head{Exact closure}\\\sub{past effects identified; no further effects}};
+  \draw[flow] (cov.south) -- (cov.south |- stop.north);
+  \draw[flow] (dis.south) -- (dis.south |- stop.north);
+  \draw[flow] ($(stop.south)+(-5mm,0)$) coordinate (s) -- (s |- close.north);
+  \draw[flow] (tru.south) -- (tru.south |- close.north);
+\end{tikzpicture}
+\end{document}

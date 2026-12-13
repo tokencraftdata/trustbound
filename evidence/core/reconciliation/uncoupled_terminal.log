@@ -1,0 +1,6 @@
+uncoupled_terminal.lean:58:25: error: function expected at
+  (coupled id mem).right
+term has type
+  True
+'TrustBoundComposition.reconciled_reports_truthful' depends on axioms: [propext]
+'TrustBoundComposition.reconciled_payments_close' depends on axioms: [propext, sorryAx, Quot.sound]

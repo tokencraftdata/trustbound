@@ -1,0 +1,22 @@
+% Shared TikZ style for the paper figures. Build with build.sh.
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\definecolor{tbline}{HTML}{3B5B7F}
+\definecolor{tbfill}{HTML}{EEF3F9}
+\definecolor{tbouter}{HTML}{F7F9FC}
+\definecolor{tbgood}{HTML}{EAF4EC}
+\definecolor{tbgoodline}{HTML}{3F7550}
+\definecolor{tbmuted}{HTML}{55606E}
+\tikzset{
+  >={Stealth[length=2.2mm,width=1.6mm]},
+  box/.style={draw=tbline, fill=tbfill, rounded corners=2pt, line width=0.6pt,
+    align=center, inner sep=4pt, font=\footnotesize},
+  goal/.style={box, draw=tbgoodline, fill=tbgood},
+  flow/.style={->, draw=tbline, line width=0.7pt, rounded corners=3pt},
+  lbl/.style={font=\scriptsize\itshape, text=tbmuted},
+  asm/.style={font=\scriptsize\bfseries, text=tbline},
+}
+\newcommand{\head}[1]{\textbf{#1}}
+\newcommand{\sub}[1]{{\scriptsize\color{tbmuted}#1}}

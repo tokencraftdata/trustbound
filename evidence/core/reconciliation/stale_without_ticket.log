@@ -1,0 +1,60 @@
+stale_without_ticket.lean:59:21: warning: unused variable `t`
+note: this linter can be disabled with `set_option linter.unusedVariables false`
+stale_without_ticket.lean:190:23: error: application type mismatch
+  And.intro older
+argument
+  older
+has type
+  { ticket := t, value := some r }.ticket < s.version : Prop
+but is expected to have type
+  r = St.pending : Prop
+stale_without_ticket.lean:190:22: error: invalid constructor ⟨...⟩, expected type must be an inductive type 
+  s.recorded = St.pending → False
+stale_without_ticket.lean:239:48: error: application type mismatch
+  And.intro h.left
+argument
+  h.left
+has type
+  r = St.pending : Prop
+but is expected to have type
+  t < s.version : Prop
+stale_without_ticket.lean:239:53: error: invalid projection, structure expected
+  h.right
+has type
+  s.recorded ≠ St.pending
+stale_without_ticket.lean:239:53: error: invalid projection, structure expected
+  h.right
+has type
+  ¬s.recorded = St.pending
+stale_without_ticket.lean:239:53: error: invalid field notation, type is not of the form (C ...) where C is a constant
+  h.right
+has type
+  s.recorded = St.pending → False
+stale_without_ticket.lean:248:18: error: application type mismatch
+  And.intro older
+argument
+  older
+has type
+  t < s.version : Prop
+but is expected to have type
+  St.pending = St.pending : Prop
+stale_without_ticket.lean:248:17: error: invalid constructor ⟨...⟩, expected type must be an inductive type 
+  s.recorded = St.pending → False
+stale_without_ticket.lean:319:25: error: application type mismatch
+  TicketlessRuns.next (TicketlessStep.applyCurrent s6 [] [] 0 St.pending rfl)
+argument
+  TicketlessStep.applyCurrent s6 [] [] 0 St.pending rfl
+has type
+  TicketlessStep s6
+    (let __src := applyRow s6 s6.version St.pending;
+    { prov := __src.prov, recorded := __src.recorded, version := __src.version, conflict := __src.conflict,
+      reads := [] ++ [] }) : Prop
+but is expected to have type
+  TicketlessStep s6 s7 : Prop
+'TrustBoundReconcile.truthful_reads_no_conflict' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.recorded_terminal_truthful' depends on axioms: [propext, sorryAx]
+'TrustBoundReconcile.contradiction_raises_conflict' depends on axioms: [sorryAx]
+'TrustBoundReconcile.stale_refused' depends on axioms: [sorryAx]
+'TrustBoundReconcile.conflict_sticky' does not depend on any axioms
+'TrustBoundReconcile.conflict_blocks_closure' depends on axioms: [propext]
+'TrustBoundReconcile.ticketless_false_conflict' depends on axioms: [sorryAx]

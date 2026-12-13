@@ -1,0 +1,9 @@
+grant_after_terminal.lean:61:12: error: function expected at
+  nt
+term has type
+  True
+'TrustBoundActuator.queued_commands_are_rights' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.ctrl_runs_refine' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.flushed_never_executes' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.fenced_queue_executes' depends on axioms: [propext, Quot.sound]
+'TrustBoundActuator.halted_queue_closes' depends on axioms: [propext, sorryAx, Quot.sound]

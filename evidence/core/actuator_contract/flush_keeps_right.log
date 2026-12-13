@@ -1,0 +1,43 @@
+flush_keeps_right.lean:85:58: error: application type mismatch
+  ⟨queuedRights x member.left, member.right⟩
+argument
+  member.right
+has type
+  (x != id) = true : Prop
+but is expected to have type
+  ?m.3740 x = true : Prop
+flush_keeps_right.lean:87:40: error: application type mismatch
+  List.mem_filter.mp right
+argument
+  right
+has type
+  x ∈
+    {
+          core :=
+            let __src := s.core;
+            { journal := __src.journal, issued := __src.issued, rights := s.core.rights, effects := __src.effects,
+              closed := __src.closed },
+          queued := List.filter (fun x => x != id) s.queued, terminal := id :: s.terminal }.core.rights : Prop
+but is expected to have type
+  ?m.4268 ∈ List.filter ?m.4266 ?m.4267 : Prop
+flush_keeps_right.lean:109:59: error: application type mismatch
+  Runs.next (Step.cancel s.core id) (Runs.refl ?m.3121)
+argument
+  Runs.refl ?m.3121
+has type
+  Runs ?m.3121 ?m.3121 : Prop
+but is expected to have type
+  Runs
+    { journal := s.core.journal, issued := s.core.issued, rights := List.filter (fun x => x != id) s.core.rights,
+      effects := s.core.effects, closed := s.core.closed }
+    {
+        core :=
+          let __src := s.core;
+          { journal := __src.journal, issued := __src.issued, rights := s.core.rights, effects := __src.effects,
+            closed := __src.closed },
+        queued := List.filter (fun x => x != id) s.queued, terminal := id :: s.terminal }.core : Prop
+'TrustBoundActuator.queued_commands_are_rights' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.ctrl_runs_refine' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.flushed_never_executes' depends on axioms: [propext, sorryAx, Quot.sound]
+'TrustBoundActuator.fenced_queue_executes' depends on axioms: [propext, Quot.sound]
+'TrustBoundActuator.halted_queue_closes' depends on axioms: [propext, sorryAx, Quot.sound]
